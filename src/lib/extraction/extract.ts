@@ -1,0 +1,139 @@
+import { z } from "zod";
+
+import { isAIBusyError, isAIQuotaError } from "@/lib/ai/retry";
+import type { AIProvider, DocumentFile } from "@/lib/ai/types";
+import { invoiceSchema, type Invoice } from "@/lib/invoice/schema";
+
+import { ExtractionError } from "./errors";
+
+/**
+ * What we ask the model for: the invoice fields, plus a yes/no answer on
+ * whether the file is an invoice or receipt at all (asked first, so a photo
+ * of a cat is rejected instead of being forced into invoice fields).
+ */
+const modelOutputSchema = z.object({
+  isInvoiceOrReceipt: z
+    .boolean()
+    .describe("False if the document is not an invoice, bill or receipt."),
+  ...invoiceSchema.shape,
+});
+
+const { $schema: _version, ...jsonSchema } = z.toJSONSchema(modelOutputSchema);
+
+const INSTRUCTIONS = `You extract data from invoices and receipts into JSON.
+
+Rules:
+- Copy only what is printed on the document. Never guess, calculate or invent a value.
+- If a field is not on the document, use "" for text and null for numbers.
+- Numbers: plain numbers with a dot for decimals, no currency symbols or thousands separators. "1.234,50" means 1234.50.
+- Dates: YYYY-MM-DD. For dates like 03/04/2026, use the convention of the supplier's country.
+- Currency: the ISO 4217 code. Use the symbol and the supplier's country to choose between currencies that share a symbol ($ in the US is USD, in Canada CAD).
+- Line items: one entry per product or service row, in order. Discounts are lines with a negative total. Do not include subtotal, tax or total rows as line items.
+- Copy the printed amounts even if they look wrong: the numbers are checked later.
+- If the document has several pages, read all of them.`;
+
+/** How many times we ask again when the answer is not valid JSON in our shape. */
+const MAX_ATTEMPTS = 2;
+
+/**
+ * Reads one document with the AI model and returns validated, tidied data.
+ * Throws ExtractionError with a visitor-friendly message when it can't.
+ */
+export async function extractInvoice(file: DocumentFile, ai: AIProvider): Promise<Invoice> {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const text = await callModel(file, ai);
+    const result = parseModelOutput(text);
+
+    if (result.ok) {
+      if (!result.data.isInvoiceOrReceipt) {
+        throw new ExtractionError("This doesn't look like an invoice or receipt.", 422);
+      }
+      const { isInvoiceOrReceipt: _answer, ...invoice } = result.data;
+      return normalize(invoice);
+    }
+    console.warn(`[extract] invalid model output (attempt ${attempt}): ${result.error}`);
+  }
+  throw new ExtractionError("We couldn't read this document reliably. Please try again.", 502);
+}
+
+async function callModel(file: DocumentFile, ai: AIProvider): Promise<string> {
+  try {
+    return await ai.extractJSON({ file, instructions: INSTRUCTIONS, jsonSchema });
+  } catch (err) {
+    if (isAIQuotaError(err)) {
+      throw new ExtractionError(
+        "The demo has reached its AI limit for today. Please try again tomorrow.",
+        429,
+      );
+    }
+    if (isAIBusyError(err)) {
+      throw new ExtractionError(
+        "The AI service is busy right now. Please try again in a minute.",
+        503,
+      );
+    }
+    if ((err as { status?: unknown }).status === 400) {
+      // The model refused the file itself: usually a damaged or locked PDF.
+      console.warn("[extract] provider rejected the file:", err);
+      throw new ExtractionError(
+        "We couldn't open this file. It may be damaged or password-protected.",
+        422,
+      );
+    }
+    throw err;
+  }
+}
+
+type ParseResult =
+  | { ok: true; data: z.infer<typeof modelOutputSchema> }
+  | { ok: false; error: string };
+
+/** Checks the model's answer against the schema. Never trusts it blindly. */
+export function parseModelOutput(text: string): ParseResult {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "not valid JSON" };
+  }
+  const parsed = modelOutputSchema.safeParse(json);
+  if (!parsed.success) return { ok: false, error: z.prettifyError(parsed.error) };
+  return { ok: true, data: parsed.data };
+}
+
+// --- Tidying up the model's answer -----------------------------------------
+
+/** Values models sometimes write instead of leaving a field empty. */
+const PLACEHOLDERS = new Set(["n/a", "na", "none", "null", "unknown", "-", "--"]);
+
+function text(value: string): string {
+  const cleaned = value
+    .replace(/\s*\n\s*/g, ", ") // multi-line addresses become one line
+    .replace(/\s+/g, " ")
+    .trim();
+  return PLACEHOLDERS.has(cleaned.toLowerCase()) ? "" : cleaned;
+}
+
+export function normalize(invoice: Invoice): Invoice {
+  const currency = text(invoice.currency).toUpperCase();
+  return {
+    ...invoice,
+    supplierName: text(invoice.supplierName),
+    supplierAddress: text(invoice.supplierAddress),
+    supplierTaxId: text(invoice.supplierTaxId),
+    customerName: text(invoice.customerName),
+    documentNumber: text(invoice.documentNumber),
+    issueDate: text(invoice.issueDate),
+    dueDate: text(invoice.dueDate),
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : "",
+    lineItems: invoice.lineItems
+      .map((line) => ({ ...line, description: text(line.description) }))
+      .filter(
+        (line) =>
+          line.description !== "" ||
+          line.quantity !== null ||
+          line.unitPrice !== null ||
+          line.lineTotal !== null,
+      ),
+  };
+}

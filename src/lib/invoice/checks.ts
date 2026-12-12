@@ -118,21 +118,26 @@ export function checkLineMath(invoice: Invoice): Issue[] {
   return issues;
 }
 
-/** The line totals add up to the subtotal. */
+/**
+ * The line totals add up to the subtotal, or to the total when the line
+ * prices already include tax (typical of European receipts).
+ */
 export function checkLinesSum(invoice: Invoice): Issue[] {
-  const { lineItems, subtotal } = invoice;
-  if (subtotal === null || lineItems.length === 0) return [];
+  const { lineItems } = invoice;
+  const field = invoice.pricesIncludeTax ? "total" : "subtotal";
+  const target = invoice[field];
+  if (target === null || lineItems.length === 0) return [];
   // If a line has no total we cannot know the real sum, so we don't guess.
   if (lineItems.some((line) => line.lineTotal === null)) return [];
 
   const sum = lineItems.reduce((total, line) => total + (line.lineTotal ?? 0), 0);
-  if (amountsMatch(sum, subtotal)) return [];
+  if (amountsMatch(sum, target)) return [];
 
   return [
     {
       check: "lines-sum",
-      field: "subtotal",
-      message: `Line items add up to ${formatAmount(sum)}, but the subtotal says ${formatAmount(subtotal)}.`,
+      field,
+      message: `Line items add up to ${formatAmount(sum)}, but the ${field} says ${formatAmount(target)}.`,
     },
   ];
 }

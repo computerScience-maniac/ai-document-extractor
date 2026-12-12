@@ -115,6 +115,36 @@ describe("line items add up to the subtotal", () => {
   });
 });
 
+describe("prices that include tax (European receipts)", () => {
+  function receiptWithTaxIncluded(): Invoice {
+    return {
+      ...validInvoice(),
+      documentType: "receipt",
+      lineItems: [
+        { description: "Croissant", quantity: 2, unitPrice: 1.3, lineTotal: 2.6 },
+        { description: "Coffee", quantity: 1, unitPrice: 2.4, lineTotal: 2.4 },
+      ],
+      pricesIncludeTax: true,
+      subtotal: null, // not printed on the receipt
+      taxRates: [10],
+      taxAmount: 0.45, // "incl. VAT 10%: 0.45"
+      total: 5,
+    };
+  }
+
+  test("lines are compared with the total, not the subtotal", () => {
+    assert.deepEqual(runChecks(receiptWithTaxIncluded()), []);
+  });
+
+  test("a wrong total is flagged on the total", () => {
+    const receipt = receiptWithTaxIncluded();
+    receipt.total = 5.5;
+    const issues = runChecks(receipt);
+    assert.deepEqual(issues.map((i) => [i.check, i.field]), [["lines-sum", "total"]]);
+    assert.equal(issues[0].message, "Line items add up to 5.00, but the total says 5.50.");
+  });
+});
+
 describe("subtotal + tax = total", () => {
   test("flags a total that does not match", () => {
     const invoice = validInvoice();
