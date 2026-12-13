@@ -74,6 +74,15 @@ describe("extractInvoice", () => {
     await rejectsWith(extractInvoice(PDF, ai), 422, /doesn't look like an invoice/);
   });
 
+  test("marks only temporary failures as worth retrying", () => {
+    assert.equal(new ExtractionError("busy", 503).retryable, true);
+    assert.equal(new ExtractionError("unreliable", 502).retryable, true);
+    assert.equal(new ExtractionError("not an invoice", 422).retryable, false);
+    assert.equal(new ExtractionError("too large", 413).retryable, false);
+    assert.equal(new ExtractionError("wrong type", 415).retryable, false);
+    assert.equal(new ExtractionError("quota", 429).retryable, false);
+  });
+
   test("explains a used-up daily quota", async () => {
     const ai = fakeAI(new AIQuotaError("quota"));
     await rejectsWith(extractInvoice(PDF, ai), 429, /limit for today/);
@@ -142,5 +151,63 @@ describe("readDocumentFile", () => {
       () => readDocumentFile(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ")),
       /Only PDF, JPG and PNG/,
     );
+  });
+});
+
+describe("accented text (French, Spanish, German)", () => {
+  const LINES = [
+    "Plateau repas « Saison » (entrée, plat, dessert)",
+    "Vin rouge Côtes-du-Rhône 75 cl",
+    "Jalapeños para el señor Muñoz, ¿algo más? ¡Sí!",
+    "Größe Müller, Äpfel und Öl, Übergröße",
+  ];
+
+  function accentedAnswer(descriptions: string[]) {
+    return modelAnswer({
+      supplierName: "Maison Fournier Traiteur — Pâtisserie",
+      supplierAddress: "Königstraße 12, 70173 Stuttgart",
+      customerName: "Peña & Señora Ibáñez",
+      lineItems: descriptions.map((description) => ({
+        description,
+        quantity: 1,
+        unitPrice: 1,
+        lineTotal: 1,
+      })),
+    });
+  }
+
+  test("keeps every character exactly as the model read it", async () => {
+    const invoice = await extractInvoice(PDF, fakeAI(accentedAnswer(LINES)));
+    assert.deepEqual(
+      invoice.lineItems.map((line) => line.description),
+      LINES,
+    );
+    assert.equal(invoice.supplierName, "Maison Fournier Traiteur — Pâtisserie");
+    assert.equal(invoice.supplierAddress, "Königstraße 12, 70173 Stuttgart");
+    assert.equal(invoice.customerName, "Peña & Señora Ibáñez");
+  });
+
+  test("joins letters and separate accent marks into one character", async () => {
+    const decomposed = LINES.map((line) => line.normalize("NFD"));
+    assert.notDeepEqual(decomposed, LINES); // the test input really is different
+
+    const invoice = await extractInvoice(PDF, fakeAI(accentedAnswer(decomposed)));
+    assert.deepEqual(
+      invoice.lineItems.map((line) => line.description),
+      LINES,
+    );
+  });
+
+  test("asks again instead of showing characters lost on the way", async () => {
+    const broken = accentedAnswer(["Plateau repas (entr�e, plat, dessert)"]);
+    const ai = fakeAI(broken, accentedAnswer(LINES));
+    const invoice = await extractInvoice(PDF, ai);
+    assert.equal(ai.calls, 2);
+    assert.equal(invoice.lineItems[0].description, LINES[0]);
+  });
+
+  test("never shows them, even when every answer has them", async () => {
+    const broken = accentedAnswer(["Vin rouge C�tes-du-Rh�ne"]);
+    await rejectsWith(extractInvoice(PDF, fakeAI(broken)), 502, /couldn't read/);
   });
 });

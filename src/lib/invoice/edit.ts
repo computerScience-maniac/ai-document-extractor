@@ -1,0 +1,94 @@
+import type { FieldPath, Issue } from "./checks";
+import type { Invoice, LineItem } from "./schema";
+
+/**
+ * Helpers for the review screen, where a person corrects the extracted values.
+ */
+
+/**
+ * Reads a number typed by the reviewer, in either common style:
+ * "1,234.50" or "1.234,50", "12,5", "-3", "20%".
+ *
+ * Returns null for an empty box (the value is missing) and undefined when
+ * the text is not a number, so the field can be flagged instead of saved.
+ */
+export function parseNumberInput(text: string): number | null | undefined {
+  let value = text
+    .trim()
+    .replace(/[\s  ']/g, "") // spaces and apostrophes used as thousands separators
+    .replace(/^−/, "-") // typographic minus sign
+    .replace(/%$/, "");
+  if (value === "") return null;
+
+  const lastComma = value.lastIndexOf(",");
+  const lastDot = value.lastIndexOf(".");
+  if (lastComma !== -1 && lastDot !== -1) {
+    // Both present: whichever comes last is the decimal separator.
+    const [thousands, decimal] = lastComma > lastDot ? [".", ","] : [",", "."];
+    value = value.split(thousands).join("").replace(decimal, ".");
+  } else if (lastComma !== -1) {
+    // "12,5" and "12,50" use a decimal comma; "1,234" and "1,234,567" group thousands.
+    const parts = value.split(",");
+    value = parts.length === 2 && parts[1].length !== 3 ? parts.join(".") : parts.join("");
+  }
+
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(value)) return undefined;
+  return Number(value);
+}
+
+/** Shows a number in an input box, with at least `minDecimals` decimals. */
+export function formatNumberInput(value: number | null, minDecimals = 0): string {
+  if (value === null) return "";
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: minDecimals,
+    maximumFractionDigits: 6,
+    useGrouping: false,
+  });
+}
+
+/**
+ * Reads tax rates such as "20", "5.5, 20" or "5,5% / 20%".
+ * A comma followed by a space separates rates; "5,5" is one rate.
+ */
+export function parseTaxRates(text: string): number[] | undefined {
+  const pieces = text.split(/\s*(?:[;/+]|,\s)\s*|\s+/).filter((piece) => piece !== "");
+  const rates: number[] = [];
+  for (const piece of pieces) {
+    const rate = parseNumberInput(piece);
+    if (rate === undefined || rate === null || rate < 0) return undefined;
+    rates.push(rate);
+  }
+  return rates;
+}
+
+export function formatTaxRates(rates: number[]): string {
+  return rates.map((rate) => formatNumberInput(rate)).join(", ");
+}
+
+/** Groups issues by the field they are shown next to. */
+export function issuesByField(issues: Issue[]): Map<FieldPath, Issue[]> {
+  const map = new Map<FieldPath, Issue[]>();
+  for (const issue of issues) {
+    map.set(issue.field, [...(map.get(issue.field) ?? []), issue]);
+  }
+  return map;
+}
+
+export function emptyLineItem(): LineItem {
+  return { description: "", quantity: null, unitPrice: null, lineTotal: null };
+}
+
+export function updateLineItem(invoice: Invoice, index: number, change: Partial<LineItem>): Invoice {
+  return {
+    ...invoice,
+    lineItems: invoice.lineItems.map((line, i) => (i === index ? { ...line, ...change } : line)),
+  };
+}
+
+export function addLineItem(invoice: Invoice): Invoice {
+  return { ...invoice, lineItems: [...invoice.lineItems, emptyLineItem()] };
+}
+
+export function removeLineItem(invoice: Invoice, index: number): Invoice {
+  return { ...invoice, lineItems: invoice.lineItems.filter((_, i) => i !== index) };
+}

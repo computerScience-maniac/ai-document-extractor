@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import type { Issue } from "./checks";
+import {
+  addLineItem,
+  formatNumberInput,
+  formatTaxRates,
+  issuesByField,
+  parseNumberInput,
+  parseTaxRates,
+  removeLineItem,
+  updateLineItem,
+} from "./edit";
+import { emptyInvoice } from "./schema";
+
+describe("parseNumberInput", () => {
+  test("reads plain and signed numbers", () => {
+    assert.equal(parseNumberInput("42"), 42);
+    assert.equal(parseNumberInput("-3.5"), -3.5);
+    assert.equal(parseNumberInput("−12"), -12);
+    assert.equal(parseNumberInput(".5"), 0.5);
+  });
+
+  test("an empty box means the value is missing", () => {
+    assert.equal(parseNumberInput(""), null);
+    assert.equal(parseNumberInput("   "), null);
+  });
+
+  test("reads English and European styles", () => {
+    assert.equal(parseNumberInput("1,234.50"), 1234.5);
+    assert.equal(parseNumberInput("1.234,50"), 1234.5);
+    assert.equal(parseNumberInput("1 234,50"), 1234.5);
+    assert.equal(parseNumberInput("12,5"), 12.5);
+    assert.equal(parseNumberInput("12,50"), 12.5);
+    assert.equal(parseNumberInput("1,234"), 1234);
+    assert.equal(parseNumberInput("1,234,567"), 1234567);
+    assert.equal(parseNumberInput("20%"), 20);
+  });
+
+  test("accepts a number still being typed", () => {
+    assert.equal(parseNumberInput("12."), 12);
+  });
+
+  test("rejects text that is not a number", () => {
+    assert.equal(parseNumberInput("abc"), undefined);
+    assert.equal(parseNumberInput("-"), undefined);
+    assert.equal(parseNumberInput("12a"), undefined);
+    assert.equal(parseNumberInput("1.2.3"), undefined);
+  });
+});
+
+describe("formatNumberInput", () => {
+  test("shows amounts with two decimals, without grouping", () => {
+    assert.equal(formatNumberInput(1234.5, 2), "1234.50");
+    assert.equal(formatNumberInput(0.125, 2), "0.125");
+    assert.equal(formatNumberInput(4), "4");
+    assert.equal(formatNumberInput(null, 2), "");
+  });
+});
+
+describe("tax rates", () => {
+  test("reads one or several rates", () => {
+    assert.deepEqual(parseTaxRates("20"), [20]);
+    assert.deepEqual(parseTaxRates("5.5, 20"), [5.5, 20]);
+    assert.deepEqual(parseTaxRates("5,5% / 20%"), [5.5, 20]);
+    assert.deepEqual(parseTaxRates("5.5 20"), [5.5, 20]);
+    assert.deepEqual(parseTaxRates(""), []);
+  });
+
+  test("rejects negative or unreadable rates", () => {
+    assert.equal(parseTaxRates("-5"), undefined);
+    assert.equal(parseTaxRates("20, abc"), undefined);
+  });
+
+  test("round-trips through the input box", () => {
+    assert.deepEqual(parseTaxRates(formatTaxRates([5.5, 20])), [5.5, 20]);
+  });
+});
+
+describe("line items", () => {
+  test("add, change and remove lines without changing the original", () => {
+    const original = emptyInvoice();
+    const added = addLineItem(addLineItem(original));
+    assert.equal(original.lineItems.length, 0);
+    assert.equal(added.lineItems.length, 2);
+
+    const changed = updateLineItem(added, 1, { description: "Desk lamp", quantity: 2 });
+    assert.equal(changed.lineItems[1].description, "Desk lamp");
+    assert.equal(changed.lineItems[1].quantity, 2);
+    assert.equal(added.lineItems[1].description, "");
+
+    const removed = removeLineItem(changed, 0);
+    assert.deepEqual(
+      removed.lineItems.map((line) => line.description),
+      ["Desk lamp"],
+    );
+  });
+});
+
+test("issuesByField groups issues under their field", () => {
+  const issues: Issue[] = [
+    { check: "required-field", field: "total", message: "a" },
+    { check: "total-math", field: "total", message: "b" },
+    { check: "line-math", field: "lineItems.0.lineTotal", message: "c" },
+  ];
+  const grouped = issuesByField(issues);
+  assert.equal(grouped.get("total")?.length, 2);
+  assert.equal(grouped.get("lineItems.0.lineTotal")?.length, 1);
+  assert.equal(grouped.get("subtotal"), undefined);
+});

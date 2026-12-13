@@ -88,8 +88,18 @@ type ParseResult =
   | { ok: true; data: z.infer<typeof modelOutputSchema> }
   | { ok: false; error: string };
 
+/**
+ * The Unicode replacement character, U+FFFD. It means a character was lost
+ * on the way, e.g. a PDF whose text layer could not be decoded: "entr\uFFFDe"
+ * instead of "entrée". Such an answer is asked again rather than shown.
+ */
+const REPLACEMENT_CHARACTER = "\uFFFD";
+
 /** Checks the model's answer against the schema. Never trusts it blindly. */
 export function parseModelOutput(text: string): ParseResult {
+  if (text.includes(REPLACEMENT_CHARACTER)) {
+    return { ok: false, error: "unreadable characters (U+FFFD) in the answer" };
+  }
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -108,6 +118,9 @@ const PLACEHOLDERS = new Set(["n/a", "na", "none", "null", "unknown", "-", "--"]
 
 function text(value: string): string {
   const cleaned = value
+    // One code point per accented letter: "e" + combining accent becomes "é",
+    // so it displays, compares and exports like a typed "é".
+    .normalize("NFC")
     .replace(/\s*\n\s*/g, ", ") // multi-line addresses become one line
     .replace(/\s+/g, " ")
     .trim();

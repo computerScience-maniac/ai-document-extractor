@@ -2,7 +2,12 @@
  * Draws the invoice samples as PDFs, in three different layouts, so the
  * extractor is tested on more than one way of presenting the same data.
  */
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb, type RGB } from "pdf-lib";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, PDFFont, PDFPage, rgb, type RGB } from "pdf-lib";
 
 import type { SampleDocument } from "./data";
 import { formatDate, formatMoney, formatNumber, formatShort } from "./format";
@@ -54,15 +59,46 @@ class Canvas {
   }
 }
 
-async function newDocument(font: StandardFonts, boldFont: StandardFonts) {
+/**
+ * Open-licensed Noto fonts (OFL), embedded in the PDFs.
+ *
+ * The 14 standard PDF fonts (Helvetica, Times...) are not embedded and carry
+ * no map from glyphs back to Unicode, so some text extractors read "entrée"
+ * as "entr\uFFFDe". An embedded font comes with that map (a ToUnicode CMap),
+ * so accented text reads back exactly as printed.
+ */
+const require = createRequire(path.join(process.cwd(), "package.json"));
+const FONT_FILES = {
+  sans: [
+    "@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf",
+    "@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf",
+  ],
+  serif: [
+    "@expo-google-fonts/noto-serif/400Regular/NotoSerif_400Regular.ttf",
+    "@expo-google-fonts/noto-serif/700Bold/NotoSerif_700Bold.ttf",
+  ],
+} as const;
+
+export type FontFamily = keyof typeof FONT_FILES;
+
+async function embedFont(pdf: PDFDocument, file: string): Promise<PDFFont> {
+  const bytes = await readFile(require.resolve(file));
+  // The whole font is embedded: pdf-lib's subsetting drops most glyphs of
+  // these fonts. It costs about 0.5 MB per PDF, well under the 4 MB limit.
+  return pdf.embedFont(bytes, { subset: false });
+}
+
+export async function newDocument(family: FontFamily) {
   const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
   // Fixed metadata keeps the generated files identical from one run to the next.
   pdf.setCreationDate(new Date("2026-01-01T00:00:00Z"));
   pdf.setModificationDate(new Date("2026-01-01T00:00:00Z"));
   pdf.setProducer("sample generator");
   pdf.setCreator("sample generator");
   const page = pdf.addPage([A4.width, A4.height]);
-  const canvas = new Canvas(page, await pdf.embedFont(font), await pdf.embedFont(boldFont));
+  const [regular, bold] = FONT_FILES[family];
+  const canvas = new Canvas(page, await embedFont(pdf, regular), await embedFont(pdf, bold));
   return { pdf, canvas };
 }
 
@@ -82,7 +118,7 @@ export async function renderInvoicePdf(sample: SampleDocument): Promise<Uint8Arr
 // --- Modern: coloured header band, zebra table (UK) ---------------------------
 
 async function renderModern(sample: SampleDocument) {
-  const { pdf, canvas: c } = await newDocument(StandardFonts.Helvetica, StandardFonts.HelveticaBold);
+  const { pdf, canvas: c } = await newDocument("sans");
   const { expected: inv, locale } = sample;
   const accent = rgb(0.06, 0.46, 0.43);
   const white = rgb(1, 1, 1);
@@ -160,7 +196,7 @@ async function renderModern(sample: SampleDocument) {
 // --- Classic: serif, bordered table, VAT breakdown (France) ------------------
 
 async function renderClassic(sample: SampleDocument) {
-  const { pdf, canvas: c } = await newDocument(StandardFonts.TimesRoman, StandardFonts.TimesRomanBold);
+  const { pdf, canvas: c } = await newDocument("serif");
   const { expected: inv, locale } = sample;
   const money = (v: number) => formatMoney(v, locale);
   const num = (v: number) => formatNumber(v, locale);
@@ -261,7 +297,7 @@ async function renderClassic(sample: SampleDocument) {
 // --- Minimal: lots of white space, hours-based services (US) ------------------
 
 async function renderMinimal(sample: SampleDocument) {
-  const { pdf, canvas: c } = await newDocument(StandardFonts.Helvetica, StandardFonts.HelveticaBold);
+  const { pdf, canvas: c } = await newDocument("sans");
   const { expected: inv, locale } = sample;
   const money = (v: number) => formatMoney(v, locale);
   const copper = rgb(0.72, 0.42, 0.2);
