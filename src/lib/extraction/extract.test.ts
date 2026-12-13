@@ -7,7 +7,7 @@ import { emptyInvoice } from "@/lib/invoice/schema";
 
 import { ExtractionError } from "./errors";
 import { extractInvoice, normalize, parseModelOutput } from "./extract";
-import { MAX_FILE_BYTES, readDocumentFile } from "./file";
+import { isEncryptedPdf, isHeic, MAX_FILE_BYTES, readDocumentFile } from "./file";
 
 const PDF: DocumentFile = {
   data: new TextEncoder().encode("%PDF-1.7 test"),
@@ -97,6 +97,15 @@ describe("extractInvoice", () => {
     const ai = fakeAI(Object.assign(new Error("Bad document"), { status: 400 }));
     await rejectsWith(extractInvoice(PDF, ai), 422, /damaged or password-protected/);
   });
+
+  test("says so when the PDF it can't open is password-protected", async () => {
+    const locked: DocumentFile = {
+      data: new TextEncoder().encode("%PDF-1.7\ntrailer\n<< /Root 1 0 R /Encrypt 5 0 R >>"),
+      mimeType: "application/pdf",
+    };
+    const ai = fakeAI(Object.assign(new Error("Bad document"), { status: 400 }));
+    await rejectsWith(extractInvoice(locked, ai), 422, /password-protected\. Please remove/);
+  });
 });
 
 describe("parseModelOutput", () => {
@@ -151,6 +160,19 @@ describe("readDocumentFile", () => {
       () => readDocumentFile(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 ")),
       /Only PDF, JPG and PNG/,
     );
+  });
+
+  test("explains iPhone HEIC photos", () => {
+    const heic = new TextEncoder().encode("\0\0\0\x18ftypheic\0\0\0\0mif1heic");
+    assert.equal(isHeic(heic), true);
+    assert.throws(() => readDocumentFile(heic), /HEIC photos \(the iPhone default\)/);
+    assert.equal(isHeic(PDF.data), false);
+  });
+
+  test("recognises password-protected PDFs", () => {
+    const encrypted = new TextEncoder().encode("%PDF-1.7 ... /Encrypt 9 0 R");
+    assert.equal(isEncryptedPdf({ data: encrypted, mimeType: "application/pdf" }), true);
+    assert.equal(isEncryptedPdf(PDF), false);
   });
 });
 

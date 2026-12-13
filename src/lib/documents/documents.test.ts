@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import { emptyInvoice } from "@/lib/invoice/schema";
 
 import { checkFile, requestExtraction, UploadError } from "./api";
+import { fileFingerprint } from "./fingerprint";
 import { TaskQueue } from "./queue";
 import { createEntry, documentsReducer, initialDocumentsState, type DocumentsState } from "./state";
 
@@ -134,6 +135,11 @@ describe("checkFile", () => {
     assert.equal(checkFile({ name: "scan.png", size: 4 * 1024 * 1024 }), null);
   });
 
+  test("explains HEIC photos before uploading them", () => {
+    assert.match(checkFile({ name: "IMG_0042.HEIC", size: 10 })!, /HEIC photos/);
+    assert.match(checkFile({ name: "photo.heif", size: 10 })!, /HEIC photos/);
+  });
+
   test("explains why a file is refused", () => {
     assert.match(checkFile({ name: "notes.docx", size: 10 })!, /Only PDF, JPG and PNG/);
     assert.match(checkFile({ name: "README", size: 10 })!, /Only PDF, JPG and PNG/);
@@ -148,14 +154,14 @@ describe("requestExtraction", () => {
     (async () => new Response(body, { status })) as typeof fetch;
 
   async function failure(fetchFn: typeof fetch): Promise<UploadError> {
-    const error = await requestExtraction(file, "a.pdf", fetchFn).catch((err) => err);
+    const error = await requestExtraction(file, "a.pdf", { fetchFn }).catch((err) => err);
     assert.ok(error instanceof UploadError);
     return error;
   }
 
   test("returns the extracted invoice", async () => {
     const invoice = { ...emptyInvoice(), total: 42 };
-    const result = await requestExtraction(file, "a.pdf", answer(JSON.stringify({ invoice }), 200));
+    const result = await requestExtraction(file, "a.pdf", { fetchFn: answer(JSON.stringify({ invoice }), 200) });
     assert.deepEqual(result, invoice);
   });
 
@@ -175,7 +181,7 @@ describe("requestExtraction", () => {
     const fetchFn = (async () =>
       new Response(bytes, { headers: { "content-type": "application/json" } })) as typeof fetch;
 
-    const result = await requestExtraction(file, "a.pdf", fetchFn);
+    const result = await requestExtraction(file, "a.pdf", { fetchFn });
     assert.deepEqual(
       result.lineItems.map((line) => line.description),
       descriptions,
@@ -219,5 +225,28 @@ describe("requestExtraction", () => {
     }) as typeof fetch);
     assert.match(error.message, /Could not reach the server/);
     assert.equal(error.canRetry, true);
+  });
+});
+
+describe("fileFingerprint", () => {
+  test("is the same for the same content, whatever the file is called", async () => {
+    const a = new File(["%PDF-1.7 invoice"], "invoice.pdf");
+    const b = new File(["%PDF-1.7 invoice"], "invoice (1).pdf");
+    const c = new File(["%PDF-1.7 other"], "invoice.pdf");
+    assert.equal(await fileFingerprint(a), await fileFingerprint(b));
+    assert.notEqual(await fileFingerprint(a), await fileFingerprint(c));
+  });
+});
+
+describe("requestExtraction cancelling", () => {
+  test("stops the request when the document is removed", async () => {
+    const controller = new AbortController();
+    const fetchFn = ((_url: string, init: RequestInit) =>
+      new Promise((_, reject) =>
+        init.signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))),
+      )) as typeof fetch;
+    const pending = requestExtraction(new Blob(["%PDF-"]), "a.pdf", { signal: controller.signal, fetchFn });
+    controller.abort();
+    await assert.rejects(pending);
   });
 });

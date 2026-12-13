@@ -1,5 +1,10 @@
 import { isRetryableStatus } from "@/lib/extraction/errors";
-import { ACCEPTED_EXTENSIONS, MAX_FILE_BYTES } from "@/lib/extraction/file";
+import {
+  ACCEPTED_EXTENSIONS,
+  HEIC_MESSAGE,
+  MAX_FILE_BYTES,
+  UNSUPPORTED_TYPE_MESSAGE,
+} from "@/lib/extraction/file";
 import type { Invoice } from "@/lib/invoice/schema";
 
 /**
@@ -30,9 +35,8 @@ export class UploadError extends Error {
 export function checkFile(file: { name: string; size: number }): string | null {
   const dot = file.name.lastIndexOf(".");
   const extension = dot === -1 ? "" : file.name.slice(dot).toLowerCase();
-  if (!ACCEPTED_EXTENSIONS.split(",").includes(extension)) {
-    return "Only PDF, JPG and PNG files are supported.";
-  }
+  if (extension === ".heic" || extension === ".heif") return HEIC_MESSAGE;
+  if (!ACCEPTED_EXTENSIONS.split(",").includes(extension)) return UNSUPPORTED_TYPE_MESSAGE;
   if (file.size === 0) return "This file is empty.";
   if (file.size > MAX_FILE_BYTES) {
     return "This file is larger than 4 MB. Please upload a smaller file.";
@@ -43,14 +47,19 @@ export function checkFile(file: { name: string; size: number }): string | null {
 export async function requestExtraction(
   file: Blob,
   fileName: string,
-  fetchFn: typeof fetch = fetch,
+  options: {
+    /** Cancels the request, e.g. when the visitor removes the document. */
+    signal?: AbortSignal;
+    fetchFn?: typeof fetch;
+  } = {},
 ): Promise<Invoice> {
+  const { signal, fetchFn = fetch } = options;
   const form = new FormData();
   form.append("file", file, fileName);
 
   let response: Response;
   try {
-    response = await fetchFn("/api/extract", { method: "POST", body: form });
+    response = await fetchFn("/api/extract", { method: "POST", body: form, signal });
   } catch {
     throw new UploadError("Could not reach the server. Check your connection and try again.", true);
   }

@@ -3,10 +3,12 @@
 import type { ReactNode } from "react";
 
 import { runChecks, summarize } from "@/lib/invoice/checks";
+import { sameValues } from "@/lib/invoice/edit";
 import type { DocumentEntry } from "@/lib/documents/state";
 import type { Invoice } from "@/lib/invoice/schema";
 
 import { InvoiceForm } from "./InvoiceForm";
+import { ImagePreview } from "./ImagePreview";
 import { PdfPreview } from "./PdfPreview";
 
 /** The document on the left, its extracted fields on the right. */
@@ -70,7 +72,9 @@ function ReviewHeader({
 }) {
   const issues = runChecks(invoice);
   const { ok, label } = summarize(issues);
-  const edited = doc.invoice !== doc.extracted;
+  // Compare values, not objects: typing the original value back counts as
+  // no change, and "19.5" equals "19.50".
+  const edited = !sameValues(doc.invoice, doc.extracted);
 
   return (
     <div
@@ -111,13 +115,7 @@ function DocumentPreview({ doc }: { doc: DocumentEntry }) {
       </div>
     );
   }
-  return (
-    <div className="max-h-[80vh] overflow-auto rounded-lg border border-neutral-200 bg-neutral-50">
-      {/* A local blob: URL, which the Next.js image optimizer cannot load. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={doc.previewUrl} alt={`Preview of ${doc.fileName}`} className="w-full" />
-    </div>
-  );
+  return <ImagePreview src={doc.previewUrl} fileName={doc.fileName} />;
 }
 
 function Message({

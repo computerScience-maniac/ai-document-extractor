@@ -10,6 +10,7 @@ import {
   parseNumberInput,
   parseTaxRates,
   removeLineItem,
+  sameValues,
   updateLineItem,
 } from "./edit";
 import { emptyInvoice } from "./schema";
@@ -108,4 +109,32 @@ test("issuesByField groups issues under their field", () => {
   assert.equal(grouped.get("total")?.length, 2);
   assert.equal(grouped.get("lineItems.0.lineTotal")?.length, 1);
   assert.equal(grouped.get("subtotal"), undefined);
+});
+
+describe("sameValues", () => {
+  const extracted = {
+    ...emptyInvoice(),
+    supplierName: "Maison Fournier",
+    lineItems: [{ description: "Plateau", quantity: 18, unitPrice: 19.5, lineTotal: 351 }],
+    taxRates: [10, 20],
+    total: 682.14,
+  };
+
+  test("an untouched copy has the same values", () => {
+    assert.equal(sameValues(structuredClone(extracted), extracted), true);
+  });
+
+  test("a value changed and typed back counts as unchanged", () => {
+    const typed = updateLineItem(extracted, 0, { unitPrice: parseNumberInput("19.50")! });
+    assert.equal(sameValues(typed, extracted), true);
+    assert.equal(sameValues({ ...extracted, supplierName: "Maison Fournier " }, extracted), true);
+  });
+
+  test("a real change is noticed", () => {
+    assert.equal(sameValues({ ...extracted, total: 682.15 }, extracted), false);
+    assert.equal(sameValues({ ...extracted, total: null }, extracted), false);
+    assert.equal(sameValues({ ...extracted, taxRates: [10] }, extracted), false);
+    assert.equal(sameValues(removeLineItem(extracted, 0), extracted), false);
+    assert.equal(sameValues({ ...extracted, pricesIncludeTax: true }, extracted), false);
+  });
 });

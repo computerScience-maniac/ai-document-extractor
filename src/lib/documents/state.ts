@@ -12,6 +12,8 @@ export type DocumentStatus = "waiting" | "processing" | "ready" | "failed";
 export interface DocumentEntry {
   id: string;
   fileName: string;
+  /** Identifies the file's content, to spot the same file added twice. */
+  fingerprint: string;
   /** The file itself, kept so a failed extraction can be retried. */
   file: Blob;
   /** Local `blob:` URL used to show the document next to its fields. */
@@ -56,14 +58,16 @@ let lastId = 0;
 export function createEntry(options: {
   file: Blob;
   fileName: string;
+  fingerprint?: string;
   previewUrl: string;
   error?: string | null;
 }): DocumentEntry {
-  const { file, fileName, previewUrl, error } = options;
+  const { file, fileName, fingerprint = "", previewUrl, error } = options;
   lastId += 1;
   return {
     id: `doc-${lastId}`,
     fileName,
+    fingerprint,
     file,
     previewUrl,
     previewKind: fileName.toLowerCase().endsWith(".pdf") ? "pdf" : "image",

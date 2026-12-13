@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type TextareaHTMLAttributes,
+} from "react";
 
 import type { Issue } from "@/lib/invoice/checks";
 
@@ -66,11 +73,56 @@ export function TextInput({
 }: InputProps & { value: string; onChange: (value: string) => void; warn?: boolean }) {
   return (
     <input
+      dir="auto" // right-to-left text (Arabic, Hebrew) reads correctly
       {...rest}
       type="text"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       className={inputClass({ warn }, className)}
+    />
+  );
+}
+
+/**
+ * A text box that grows with its content, so a long description or address
+ * is always shown in full instead of being cut off.
+ */
+export function TextArea({
+  value,
+  onChange,
+  warn,
+  className = "",
+  ...rest
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange"> & {
+  value: string;
+  onChange: (value: string) => void;
+  warn?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Fit the height to the text, now and whenever the box changes width.
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const fit = () => {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [value]);
+
+  return (
+    <textarea
+      dir="auto"
+      rows={1}
+      {...rest}
+      ref={ref}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={inputClass({ warn }, `resize-none overflow-hidden ${className}`)}
     />
   );
 }

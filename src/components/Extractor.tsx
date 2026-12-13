@@ -3,6 +3,7 @@
 import { useReducer, useRef, useState } from "react";
 
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
+import { fileFingerprint } from "@/lib/documents/fingerprint";
 import { TaskQueue } from "@/lib/documents/queue";
 import {
   createEntry,
@@ -26,37 +27,81 @@ const PARALLEL_EXTRACTIONS = 2;
 export function Extractor() {
   const [state, dispatch] = useReducer(documentsReducer, initialDocumentsState);
   const [queue] = useState(() => new TaskQueue(PARALLEL_EXTRACTIONS));
+  /** A short message about the last files added, e.g. a duplicate. */
+  const [notice, setNotice] = useState<string | null>(null);
+
   /** Documents removed while waiting in the queue are not sent. */
   const removedIds = useRef(new Set<string>());
+  /** Requests in flight, so removing a document can cancel its request. */
+  const requests = useRef(new Map<string, AbortController>());
+  /**
+   * Content fingerprint -> document id. Kept outside React state so two
+   * quick clicks on the same sample are still seen as one document.
+   */
+  const known = useRef(new Map<string, string>());
 
   function extract(doc: DocumentEntry) {
     queue.add(async () => {
       if (removedIds.current.has(doc.id)) return;
+      const controller = new AbortController();
+      requests.current.set(doc.id, controller);
       dispatch({ type: "started", id: doc.id });
       try {
-        const invoice = await requestExtraction(doc.file, doc.fileName);
+        const invoice = await requestExtraction(doc.file, doc.fileName, {
+          signal: controller.signal,
+        });
         dispatch({ type: "succeeded", id: doc.id, invoice });
       } catch (err) {
+        if (controller.signal.aborted) return; // removed by the visitor
         const error =
           err instanceof UploadError
             ? err
             : new UploadError("Something went wrong. Please try again.", true);
         dispatch({ type: "failed", id: doc.id, error: error.message, canRetry: error.canRetry });
+      } finally {
+        requests.current.delete(doc.id);
       }
     });
   }
 
-  function addFiles(files: File[]) {
-    const documents = files.map((file) =>
-      createEntry({
+  async function addFiles(files: File[]) {
+    const fingerprints = await Promise.all(files.map(fileFingerprint));
+    const documents: DocumentEntry[] = [];
+    const duplicates: { name: string; id: string }[] = [];
+
+    files.forEach((file, i) => {
+      const fingerprint = fingerprints[i];
+      const existingId = known.current.get(fingerprint);
+      if (existingId) {
+        duplicates.push({ name: file.name, id: existingId });
+        return;
+      }
+      const doc = createEntry({
         file,
         fileName: file.name,
+        fingerprint,
         previewUrl: URL.createObjectURL(file),
         error: checkFile(file),
-      }),
-    );
+      });
+      known.current.set(fingerprint, doc.id);
+      documents.push(doc);
+    });
+
     dispatch({ type: "added", documents });
     documents.filter((doc) => doc.status === "waiting").forEach(extract);
+
+    if (duplicates.length > 0) {
+      // Nothing new: show the document that is already there.
+      if (documents.length === 0) dispatch({ type: "selected", id: duplicates[0].id });
+      const names = duplicates.map((d) => `"${d.name}"`).join(", ");
+      setNotice(
+        duplicates.length === 1
+          ? `${names} is already in your list, so it was not added again.`
+          : `${names} are already in your list, so they were not added again.`,
+      );
+    } else {
+      setNotice(null);
+    }
   }
 
   async function addSample(sample: Sample) {
@@ -64,7 +109,7 @@ export function Extractor() {
       const response = await fetch(sample.url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
-      addFiles([new File([blob], sample.fileName, { type: blob.type })]);
+      await addFiles([new File([blob], sample.fileName, { type: blob.type })]);
     } catch {
       const failed = createEntry({
         file: new Blob(),
@@ -79,8 +124,12 @@ export function Extractor() {
   function remove(id: string) {
     const doc = state.documents.find((d) => d.id === id);
     if (doc?.previewUrl) URL.revokeObjectURL(doc.previewUrl);
+    if (doc?.fingerprint) known.current.delete(doc.fingerprint);
     removedIds.current.add(id);
+    // Stops a request in progress, which frees its place in the queue.
+    requests.current.get(id)?.abort();
     dispatch({ type: "removed", id });
+    setNotice(null);
   }
 
   function retry(doc: DocumentEntry) {
@@ -94,13 +143,20 @@ export function Extractor() {
     <div className="flex flex-col gap-8">
       <UploadPanel onFiles={addFiles} onSample={addSample} />
 
-      {state.documents.length > 0 && (
-        <DocumentList
-          documents={state.documents}
-          selectedId={state.selectedId}
-          onSelect={(id) => dispatch({ type: "selected", id })}
-          onRemove={remove}
-        />
+      {(state.documents.length > 0 || notice) && (
+        <div className="flex flex-col gap-3">
+          {notice && (
+            <p role="status" className="text-sm text-neutral-600">
+              {notice}
+            </p>
+          )}
+          <DocumentList
+            documents={state.documents}
+            selectedId={state.selectedId}
+            onSelect={(id) => dispatch({ type: "selected", id })}
+            onRemove={remove}
+          />
+        </div>
       )}
 
       {selected && (

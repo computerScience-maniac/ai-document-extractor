@@ -65,6 +65,25 @@ export function formatTaxRates(rates: number[]): string {
   return rates.map((rate) => formatNumberInput(rate)).join(", ");
 }
 
+/**
+ * True when two invoices hold the same values: numbers compare as numbers
+ * (19.5 and 19.50 are equal) and text ignores spaces at either end.
+ * Used to show "Undo my changes" only when something really changed.
+ */
+export function sameValues(a: unknown, b: unknown): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.trim() === b.trim();
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => sameValues(item, b[i]));
+  }
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((key) =>
+      sameValues((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    );
+  }
+  return a === b;
+}
+
 /** Groups issues by the field they are shown next to. */
 export function issuesByField(issues: Issue[]): Map<FieldPath, Issue[]> {
   const map = new Map<FieldPath, Issue[]>();

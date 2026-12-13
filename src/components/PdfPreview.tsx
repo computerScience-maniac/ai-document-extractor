@@ -92,7 +92,7 @@ export function PdfPreview({ file, fileName }: { file: Blob; fileName: string })
     <div className="flex flex-col gap-2">
       <div
         ref={frameRef}
-        className="max-h-[80vh] overflow-auto rounded-lg border border-neutral-200 bg-neutral-50"
+        className="max-h-[60vh] overflow-auto rounded-lg border border-neutral-200 bg-neutral-50 lg:max-h-[80vh]"
       >
         {failed ? (
           <p className="flex h-64 items-center justify-center text-sm text-neutral-500">
