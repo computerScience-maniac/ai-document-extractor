@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test": "tsx --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "typecheck": "next typegen && tsc --noEmit",
-    "extract": "tsx --env-file=.env.local --conditions=react-server scripts/extract-file.ts"
+    "extract": "tsx --env-file=.env.local --conditions=react-server scripts/extract-file.ts",
+    "samples": "tsx scripts/samples/generate.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
@@ -20,12 +21,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "pdf-lib": "^1.17.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
