@@ -6,7 +6,7 @@ everything to Excel.
 
 **Live demo: _link added after deployment_**
 
-Click **Try a sample invoice**: the fields appear in a few seconds with the checks passed, and you can
+Click **Try a sample invoice**: the fields appear at once with the checks passed, and you can
 correct any field and download an Excel file. The five samples are from fictional companies.
 
 ![The review screen: the invoice on the left, the extracted fields on the right, all checks passed](docs/screenshots/review.png)
@@ -64,6 +64,10 @@ number and the supplier's own mistakes.
 - **Rate limits per visitor:** 12 documents a minute and 30 a day. The counts are kept in Postgres
   (Supabase), so they hold across every server instance. Visitors are identified by a keyed hash of their
   IP address, never the address itself. If the counter is unreachable, documents are still read.
+- **Stored answers for the samples:** the five demo samples are answered from results the AI returned
+  earlier (`npm run sample-answers` stores them only if every field is right). The server recognises a
+  sample by the SHA-256 hash of the file, so trying one is instant, costs no AI quota and is not counted,
+  and still works when the daily quota is used up. Any other file is read by the AI.
 - **Resilience:** busy AI models are retried with backoff, then replaced by fallback models. When the daily
   quota is used up, the visitor gets a clear message instead of an error.
 - **Privacy:** files are only held in memory during the request and never saved; no database stores
@@ -132,6 +136,7 @@ Other commands:
 | `npm run eval` | evaluation on the test set (18 AI requests) |
 | `npm run extract -- file.pdf` | read one document from the command line |
 | `npm run samples` / `npm run test-set` | regenerate the demo samples / the test documents |
+| `npm run sample-answers` | read the five samples with the AI and store the answers (5 AI requests) |
 
 To deploy on Vercel, import the repository and add `GEMINI_API_KEY`, `SUPABASE_URL` and
 `SUPABASE_SERVICE_ROLE_KEY` as environment variables.
@@ -146,6 +151,7 @@ src/lib/extraction/      file checks, the instructions to the AI, validation of 
 src/lib/invoice/         the schema and the automatic checks
 src/lib/export/          Excel, CSV and JSON export
 src/lib/rate-limit/      per-visitor limits
+src/lib/sample-answers/  stored answers for the demo samples
 supabase/                SQL for the rate limit table
 public/samples/          the five demo documents
 test-set/                the evaluation documents, correct values and results

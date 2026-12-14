@@ -1,0 +1,302 @@
+{
+  "stationery-invoice": {
+    "sha256": "9e43273f672995581bf028f744c153295f9d583667bcb48de722cb8c1ec88cb4",
+    "invoice": {
+      "documentType": "invoice",
+      "supplierName": "Harbour Lane Stationers Ltd",
+      "supplierAddress": "14 Quayside Road, Bristol BS1 6QA, United Kingdom",
+      "supplierTaxId": "GB 482 7710 36",
+      "customerName": "Bluebell Design Studio",
+      "documentNumber": "INV-2026-0187",
+      "issueDate": "2026-11-03",
+      "dueDate": "2026-12-03",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "A4 copier paper, 80gsm (box of 5 reams)",
+          "quantity": 6,
+          "unitPrice": 21.5,
+          "lineTotal": 129
+        },
+        {
+          "description": "Recycled A4 notebooks, ruled",
+          "quantity": 24,
+          "unitPrice": 2.85,
+          "lineTotal": 68.4
+        },
+        {
+          "description": "Gel pens, black (pack of 12)",
+          "quantity": 5,
+          "unitPrice": 7.2,
+          "lineTotal": 36
+        },
+        {
+          "description": "Highlighters, assorted (pack of 6)",
+          "quantity": 4,
+          "unitPrice": 4.6,
+          "lineTotal": 18.4
+        },
+        {
+          "description": "Lever arch files, A4",
+          "quantity": 15,
+          "unitPrice": 3.1,
+          "lineTotal": 46.5
+        },
+        {
+          "description": "Desk organiser, bamboo",
+          "quantity": 3,
+          "unitPrice": 18.95,
+          "lineTotal": 56.85
+        },
+        {
+          "description": "Whiteboard markers (pack of 8)",
+          "quantity": 6,
+          "unitPrice": 6.4,
+          "lineTotal": 38.4
+        },
+        {
+          "description": "Sticky notes 76x76mm (pack of 12)",
+          "quantity": 8,
+          "unitPrice": 5.75,
+          "lineTotal": 46
+        },
+        {
+          "description": "Stapler, heavy duty",
+          "quantity": 2,
+          "unitPrice": 24.99,
+          "lineTotal": 49.98
+        },
+        {
+          "description": "Staples 26/6 (box of 5000)",
+          "quantity": 5,
+          "unitPrice": 2.3,
+          "lineTotal": 11.5
+        },
+        {
+          "description": "Laminating pouches A4 (pack of 100)",
+          "quantity": 2,
+          "unitPrice": 12.8,
+          "lineTotal": 25.6
+        },
+        {
+          "description": "Next-day delivery",
+          "quantity": 1,
+          "unitPrice": 7.5,
+          "lineTotal": 7.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 534.13,
+      "taxRates": [
+        20
+      ],
+      "taxAmount": 106.83,
+      "total": 640.96
+    }
+  },
+  "catering-invoice": {
+    "sha256": "7b3b5485b38429f8cc5eac95cfe4df41c0eaf77d437bae6a6bd23c21abcc23e0",
+    "invoice": {
+      "documentType": "invoice",
+      "supplierName": "Maison Fournier Traiteur",
+      "supplierAddress": "8 rue des Tanneurs 69002 Lyon, France",
+      "supplierTaxId": "FR 27 812455903",
+      "customerName": "Agence Colibri",
+      "documentNumber": "F-2026-0412",
+      "issueDate": "2026-10-28",
+      "dueDate": "2026-11-27",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Plateau repas « Saison » (entrée, plat, dessert)",
+          "quantity": 18,
+          "unitPrice": 19.5,
+          "lineTotal": 351
+        },
+        {
+          "description": "Assortiment de mignardises (36 pièces)",
+          "quantity": 2,
+          "unitPrice": 42,
+          "lineTotal": 84
+        },
+        {
+          "description": "Jus de pommes artisanal 1 L",
+          "quantity": 6,
+          "unitPrice": 4.2,
+          "lineTotal": 25.2
+        },
+        {
+          "description": "Vin rouge Côtes-du-Rhône 75 cl",
+          "quantity": 4,
+          "unitPrice": 12.9,
+          "lineTotal": 51.6
+        },
+        {
+          "description": "Service et mise en place",
+          "quantity": 1,
+          "unitPrice": 95,
+          "lineTotal": 95
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 606.8,
+      "taxRates": [
+        10,
+        20
+      ],
+      "taxAmount": 75.34,
+      "total": 682.14
+    }
+  },
+  "web-studio-invoice": {
+    "sha256": "692d29d54a79e896c3f8e5f78e631b3a8a06bf1b1650fc9cf1ea6883b07db2f9",
+    "invoice": {
+      "documentType": "invoice",
+      "supplierName": "Copperline Web Studio LLC",
+      "supplierAddress": "2210 Alder Avenue, Suite 4, Portland, OR 97205, USA",
+      "supplierTaxId": "93-4417285",
+      "customerName": "Greenfield Bakery Co.",
+      "documentNumber": "1043",
+      "issueDate": "2026-11-14",
+      "dueDate": "2026-11-28",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "Homepage redesign (hours)",
+          "quantity": 18,
+          "unitPrice": 95,
+          "lineTotal": 1710
+        },
+        {
+          "description": "Online ordering setup (hours)",
+          "quantity": 12,
+          "unitPrice": 95,
+          "lineTotal": 1140
+        },
+        {
+          "description": "Hosting and maintenance, 12 months",
+          "quantity": 1,
+          "unitPrice": 240,
+          "lineTotal": 240
+        },
+        {
+          "description": "Content updates (hours)",
+          "quantity": 3.5,
+          "unitPrice": 95,
+          "lineTotal": 332.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 3242.5,
+      "taxRates": [],
+      "taxAmount": null,
+      "total": 3422.5
+    }
+  },
+  "bakery-receipt": {
+    "sha256": "e9f8a11fbb64cdc5f0b873995ce0640c612cdcfb17a3c93ca3243a9530d61763",
+    "invoice": {
+      "documentType": "receipt",
+      "supplierName": "BOULANGERIE DU CANAL",
+      "supplierAddress": "12 rue des Lilas 35000 Rennes",
+      "supplierTaxId": "FR 64 503218774",
+      "customerName": "",
+      "documentNumber": "0458",
+      "issueDate": "2026-12-05",
+      "dueDate": "",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "BAGUETTE TRADITION",
+          "quantity": 2,
+          "unitPrice": 1.3,
+          "lineTotal": 2.6
+        },
+        {
+          "description": "CROISSANT",
+          "quantity": 3,
+          "unitPrice": 1.25,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "PAIN AU CHOCOLAT",
+          "quantity": 2,
+          "unitPrice": 1.4,
+          "lineTotal": 2.8
+        },
+        {
+          "description": "TARTE AUX POMMES",
+          "quantity": 1,
+          "unitPrice": 4.5,
+          "lineTotal": 4.5
+        },
+        {
+          "description": "CAFE",
+          "quantity": 1,
+          "unitPrice": 2.2,
+          "lineTotal": 2.2
+        }
+      ],
+      "pricesIncludeTax": true,
+      "subtotal": 15.02,
+      "taxRates": [
+        5.5
+      ],
+      "taxAmount": 0.83,
+      "total": 15.85
+    }
+  },
+  "hardware-receipt": {
+    "sha256": "79fd20752a9e93c8935d169a705fadb3d9963886638d8328a868080c8413eb58",
+    "invoice": {
+      "documentType": "receipt",
+      "supplierName": "PINECREST HARDWARE",
+      "supplierAddress": "880 MILL STREET BURLINGTON, VT 05401",
+      "supplierTaxId": "",
+      "customerName": "",
+      "documentNumber": "20431-07",
+      "issueDate": "2026-11-21",
+      "dueDate": "",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "WOOD SCREWS #8 X 1-1/4\"",
+          "quantity": 2,
+          "unitPrice": 6.49,
+          "lineTotal": 12.98
+        },
+        {
+          "description": "PAINT ROLLER 9IN",
+          "quantity": 1,
+          "unitPrice": 8.99,
+          "lineTotal": 8.99
+        },
+        {
+          "description": "PAINTERS TAPE 1.88IN",
+          "quantity": 3,
+          "unitPrice": 4.29,
+          "lineTotal": 12.87
+        },
+        {
+          "description": "SANDPAPER ASSORTED",
+          "quantity": 1,
+          "unitPrice": 5.49,
+          "lineTotal": 5.49
+        },
+        {
+          "description": "DROP CLOTH 9X12",
+          "quantity": 1,
+          "unitPrice": 11.99,
+          "lineTotal": 11.99
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 52.32,
+      "taxRates": [
+        6
+      ],
+      "taxAmount": 3.14,
+      "total": 55.46
+    }
+  }
+}

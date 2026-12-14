@@ -3,6 +3,7 @@ import { ExtractionError } from "@/lib/extraction/errors";
 import { extractInvoice } from "@/lib/extraction/extract";
 import { MAX_FILE_BYTES, readDocumentFile } from "@/lib/extraction/file";
 import { limitExtraction } from "@/lib/rate-limit";
+import { findSampleAnswer } from "@/lib/sample-answers";
 
 /** Reading a document usually takes a few seconds; leave room for retries. */
 export const maxDuration = 60;
@@ -17,6 +18,7 @@ const MAX_REQUEST_BYTES = MAX_FILE_BYTES + 64 * 1024;
  * help, and `dailyLimit` is true when no document can be read until tomorrow
  * (this visitor's daily limit, or the demo's daily AI quota, is used up).
  *
+ * The demo samples are answered from stored results (see lib/sample-answers).
  * The file is only held in memory for this request: it is never stored.
  */
 export async function POST(request: Request) {
@@ -33,6 +35,10 @@ export async function POST(request: Request) {
     }
 
     const file = readDocumentFile(new Uint8Array(await upload.arrayBuffer()));
+
+    // The demo samples have stored answers: instant, and not counted.
+    const sampleAnswer = findSampleAnswer(file.data);
+    if (sampleAnswer) return Response.json({ invoice: sampleAnswer });
 
     // Counted only for files that will reach the AI: a rejected file costs nothing.
     const limit = await limitExtraction(request.headers);

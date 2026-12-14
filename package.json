@@ -12,6 +12,7 @@
     "extract": "tsx --env-file=.env.local --conditions=react-server scripts/extract-file.ts",
     "check:rate-limit": "tsx --env-file=.env.local --conditions=react-server scripts/check-rate-limit.ts",
     "samples": "tsx scripts/samples/generate.ts",
+    "sample-answers": "tsx --env-file=.env.local --conditions=react-server scripts/sample-answers.ts",
     "test-set": "tsx scripts/test-set/generate.ts",
     "eval": "tsx --env-file=.env.local --conditions=react-server scripts/eval.ts"
   },
