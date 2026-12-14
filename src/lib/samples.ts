@@ -50,3 +50,9 @@ export const samples: Sample[] = [
     fileName: "hardware-receipt.png",
   },
 ];
+
+/**
+ * The sample behind the landing page's main button: a clean invoice whose
+ * checks all pass, so a first visit shows the tool working end to end.
+ */
+export const featuredSample: Sample = samples[0];

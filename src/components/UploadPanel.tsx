@@ -35,7 +35,7 @@ export function UploadPanel({
         </ul>
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section id="upload" className="flex scroll-mt-4 flex-col gap-2">
         <h2 className="text-sm font-semibold text-neutral-900">Or upload your own</h2>
         <label
           onDragOver={(event) => {

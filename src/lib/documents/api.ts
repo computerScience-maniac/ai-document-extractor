@@ -21,6 +21,11 @@ export class UploadError extends Error {
      * invoice, too large, wrong type) or the daily quota is used up.
      */
     readonly canRetry: boolean,
+    /**
+     * True when no document can be read until the daily limit resets: the
+     * visitor's own daily limit, or the demo's daily AI quota, is used up.
+     */
+    readonly dailyLimit = false,
   ) {
     super(message);
     this.name = "UploadError";
@@ -65,7 +70,12 @@ export async function requestExtraction(
   }
 
   // A timeout or a hosting error can answer with an HTML page instead of JSON.
-  const body: { invoice?: Invoice; error?: string; retryable?: boolean } | null = await response
+  const body: {
+    invoice?: Invoice;
+    error?: string;
+    retryable?: boolean;
+    dailyLimit?: boolean;
+  } | null = await response
     .json()
     .catch(() => null);
 
@@ -75,7 +85,7 @@ export async function requestExtraction(
   // from our API (a hosting error page), the status code tells.
   const canRetry =
     typeof body?.retryable === "boolean" ? body.retryable : isRetryableStatus(response.status);
-  if (body?.error) throw new UploadError(body.error, canRetry);
+  if (body?.error) throw new UploadError(body.error, canRetry, body.dailyLimit === true);
   if (response.status === 413) {
     throw new UploadError("This file is larger than 4 MB. Please upload a smaller file.", false);
   }

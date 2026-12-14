@@ -1,21 +1,83 @@
 import { Extractor } from "@/components/Extractor";
+import { Hero } from "@/components/Hero";
+import { dailyLimit } from "@/lib/rate-limit/limits";
+
+const STEPS = [
+  {
+    title: "1. Upload",
+    text: "Drop PDFs or photos of invoices and receipts, several at once, in any language.",
+  },
+  {
+    title: "2. Check",
+    text: "The AI fills in supplier, dates, line items and totals. Automatic checks flag anything that doesn't add up, right next to the field.",
+  },
+  {
+    title: "3. Export",
+    text: "Fix a field and the checks run again. Download one document or all of them as Excel or CSV, or copy them as JSON.",
+  },
+];
+
+const CHECKS = [
+  "Quantity × unit price = line total, for every line",
+  "The line items add up to the subtotal",
+  "Subtotal + tax = total",
+  "Dates are real dates, and the due date is not before the issue date",
+  "Supplier, date and total are present",
+];
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">AI Document Extractor</h1>
-        <p className="text-neutral-600">
-          Stop typing invoices into spreadsheets: upload them, check the numbers in seconds,
-          export to Excel.
-        </p>
-        <p className="text-xs text-neutral-500">
-          This is a demo: please don&apos;t upload real personal or confidential documents. Files
-          are processed in memory and never stored.
-        </p>
-      </header>
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-16 px-4 py-6 sm:px-6">
+      <div className="flex flex-col gap-2">
+        <header className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+          AI Document Extractor
+          <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+            Demo
+          </span>
+        </header>
 
-      <Extractor />
+        <Extractor intro={<Hero dailyLimit={dailyLimit()} />} />
+      </div>
+
+      <section className="grid gap-10 border-t border-neutral-200 pt-12 lg:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold text-neutral-900">How it works</h2>
+          <ol className="flex flex-col gap-4">
+            {STEPS.map((step) => (
+              <li key={step.title} className="flex flex-col gap-1">
+                <span className="text-sm font-semibold text-neutral-900">{step.title}</span>
+                <span className="text-sm text-neutral-600">{step.text}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold text-neutral-900">What gets checked</h2>
+          <p className="text-sm text-neutral-600">
+            The AI only reads the document. The checks are plain arithmetic, run in your browser
+            on every edit, so a misread number or a supplier&apos;s mistake doesn&apos;t slip
+            through. Differences of a few cents from rounding are accepted.
+          </p>
+          <ul className="flex flex-col gap-2">
+            {CHECKS.map((check) => (
+              <li key={check} className="flex gap-2 text-sm text-neutral-800">
+                <span aria-hidden className="text-emerald-600">
+                  ✓
+                </span>
+                {check}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <footer className="border-t border-neutral-200 py-6 text-xs text-neutral-500">
+        All companies in the sample documents are fictional. Each file you upload is sent to
+        Google&apos;s Gemini API to be read, then dropped: this demo saves no files and no
+        extracted data on its server, and your corrections stay in your browser until you close
+        the page.
+      </footer>
     </main>
   );
 }

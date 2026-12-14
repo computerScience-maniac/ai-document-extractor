@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useRef, useState } from "react";
+import { createContext, useContext, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
 import { fileFingerprint } from "@/lib/documents/fingerprint";
@@ -11,7 +11,7 @@ import {
   initialDocumentsState,
   type DocumentEntry,
 } from "@/lib/documents/state";
-import type { Sample } from "@/lib/samples";
+import { featuredSample, type Sample } from "@/lib/samples";
 
 import { DocumentList } from "./DocumentList";
 import { ExportMenu } from "./ExportMenu";
@@ -21,15 +21,27 @@ import { UploadPanel } from "./UploadPanel";
 /** How many documents are read at the same time. */
 const PARALLEL_EXTRACTIONS = 2;
 
+/** Lets content shown above the tool (`intro`) start it with the featured sample. */
+const TryFeaturedSampleContext = createContext<() => void>(() => {});
+
+export function useTryFeaturedSample(): () => void {
+  return useContext(TryFeaturedSampleContext);
+}
+
 /**
  * The whole tool: add documents, watch them being read, review the fields.
  * Files stay in the browser until they are sent, one request each, to be read.
+ *
+ * `intro` is shown above the tool; it can use useTryFeaturedSample().
  */
-export function Extractor() {
+export function Extractor({ intro }: { intro?: ReactNode }) {
   const [state, dispatch] = useReducer(documentsReducer, initialDocumentsState);
   const [queue] = useState(() => new TaskQueue(PARALLEL_EXTRACTIONS));
   /** A short message about the last files added, e.g. a duplicate. */
   const [notice, setNotice] = useState<string | null>(null);
+  /** Shown once, above the list, when no more documents can be read today. */
+  const [dailyLimitMessage, setDailyLimitMessage] = useState<string | null>(null);
+  const documentsSection = useRef<HTMLDivElement>(null);
 
   /** Documents removed while waiting in the queue are not sent. */
   const removedIds = useRef(new Set<string>());
@@ -52,6 +64,7 @@ export function Extractor() {
           signal: controller.signal,
         });
         dispatch({ type: "succeeded", id: doc.id, invoice });
+        setDailyLimitMessage(null);
       } catch (err) {
         if (controller.signal.aborted) return; // removed by the visitor
         const error =
@@ -59,6 +72,7 @@ export function Extractor() {
             ? err
             : new UploadError("Something went wrong. Please try again.", true);
         dispatch({ type: "failed", id: doc.id, error: error.message, canRetry: error.canRetry });
+        if (error.dailyLimit) setDailyLimitMessage(error.message);
       } finally {
         requests.current.delete(doc.id);
       }
@@ -122,6 +136,14 @@ export function Extractor() {
     }
   }
 
+  async function tryFeaturedSample() {
+    await addSample(featuredSample);
+    // Bring the document and its review into view, after React has drawn them.
+    requestAnimationFrame(() =>
+      documentsSection.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }
+
   function remove(id: string) {
     const doc = state.documents.find((d) => d.id === id);
     if (doc?.previewUrl) URL.revokeObjectURL(doc.previewUrl);
@@ -146,10 +168,12 @@ export function Extractor() {
 
   return (
     <div className="flex flex-col gap-8">
+      <TryFeaturedSampleContext value={tryFeaturedSample}>{intro}</TryFeaturedSampleContext>
+
       <UploadPanel onFiles={addFiles} onSample={addSample} />
 
       {(state.documents.length > 0 || notice) && (
-        <div className="flex flex-col gap-3">
+        <div ref={documentsSection} className="flex scroll-mt-4 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-neutral-900">Your documents</h2>
             {ready.length > 0 && (
@@ -159,6 +183,15 @@ export function Extractor() {
               />
             )}
           </div>
+          {dailyLimitMessage && (
+            <div role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p className="font-semibold">Daily limit reached</p>
+              <p>{dailyLimitMessage}</p>
+              <p className="mt-1 text-xs opacity-80">
+                The documents you already read stay here: you can still review and export them.
+              </p>
+            </div>
+          )}
           {notice && (
             <p role="status" className="text-sm text-neutral-600">
               {notice}

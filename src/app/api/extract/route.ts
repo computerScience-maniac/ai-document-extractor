@@ -2,6 +2,7 @@ import { getAI } from "@/lib/ai";
 import { ExtractionError } from "@/lib/extraction/errors";
 import { extractInvoice } from "@/lib/extraction/extract";
 import { MAX_FILE_BYTES, readDocumentFile } from "@/lib/extraction/file";
+import { limitExtraction } from "@/lib/rate-limit";
 
 /** Reading a document usually takes a few seconds; leave room for retries. */
 export const maxDuration = 60;
@@ -11,8 +12,10 @@ const MAX_REQUEST_BYTES = MAX_FILE_BYTES + 64 * 1024;
 
 /**
  * POST /api/extract with a multipart form containing one `file`.
- * Answers { invoice }, or { error, retryable } where `error` is meant for the
- * visitor and `retryable` says whether sending the file again may help.
+ * Answers { invoice }, or { error, retryable, dailyLimit } where `error` is
+ * meant for the visitor, `retryable` says whether sending the file again may
+ * help, and `dailyLimit` is true when no document can be read until tomorrow
+ * (this visitor's daily limit, or the demo's daily AI quota, is used up).
  *
  * The file is only held in memory for this request: it is never stored.
  */
@@ -30,12 +33,23 @@ export async function POST(request: Request) {
     }
 
     const file = readDocumentFile(new Uint8Array(await upload.arrayBuffer()));
+
+    // Counted only for files that will reach the AI: a rejected file costs nothing.
+    const limit = await limitExtraction(request.headers);
+    if (!limit.ok) {
+      return Response.json(
+        { error: limit.message, retryable: limit.retryable, dailyLimit: !limit.retryable },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+      );
+    }
+
     const invoice = await extractInvoice(file, getAI());
     return Response.json({ invoice });
   } catch (err) {
     if (err instanceof ExtractionError) {
       return Response.json(
-        { error: err.message, retryable: err.retryable },
+        // A 429 from reading means the AI's daily quota is used up (see extract.ts).
+        { error: err.message, retryable: err.retryable, dailyLimit: err.status === 429 },
         { status: err.status },
       );
     }

@@ -213,6 +213,20 @@ describe("requestExtraction", () => {
     }
   });
 
+  test("tells a visitor's limit for the minute apart from the daily limit", async () => {
+    const tooFast = await failure(
+      answer(JSON.stringify({ error: "Please wait 20 seconds.", retryable: true, dailyLimit: false }), 429),
+    );
+    assert.equal(tooFast.canRetry, true);
+    assert.equal(tooFast.dailyLimit, false);
+
+    const doneForToday = await failure(
+      answer(JSON.stringify({ error: "You've used today's 30 free documents.", retryable: false, dailyLimit: true }), 429),
+    );
+    assert.equal(doneForToday.canRetry, false);
+    assert.equal(doneForToday.dailyLimit, true);
+  });
+
   test("explains a timeout that answered with an HTML page", async () => {
     const error = await failure(answer("<html>Gateway Timeout</html>", 504));
     assert.match(error.message, /took too long/);
