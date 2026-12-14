@@ -29,7 +29,7 @@ const fonts = (() => {
 
 // --- Receipt content -----------------------------------------------------------
 
-type Row =
+export type Row =
   | { kind: "center"; text: string; bold?: boolean; size?: number }
   | { kind: "pair"; left: string; right: string; bold?: boolean; size?: number }
   | { kind: "text"; text: string }
@@ -123,8 +123,7 @@ function rowHeight(row: Row): number {
   return LINE_HEIGHT * size;
 }
 
-function drawPaper(sample: SampleDocument): Canvas {
-  const rows = receiptRows(sample);
+function drawPaper(rows: Row[]): Canvas {
   const height = PADDING * 2 + rows.reduce((total, row) => total + rowHeight(row), 0);
   const canvas = createCanvas(PAPER_WIDTH, Math.ceil(height));
   const ctx = canvas.getContext("2d");
@@ -179,20 +178,44 @@ function drawPaper(sample: SampleDocument): Canvas {
 
 /** A clean, straight scan on a white background. */
 export function renderReceiptScan(sample: SampleDocument): Buffer {
-  const paper = drawPaper(sample);
+  return renderRowsScan(receiptRows(sample));
+}
+
+/** A phone photo: tilted on a table, with a shadow, uneven light and noise. */
+export function renderReceiptPhoto(sample: SampleDocument): Buffer {
+  return renderRowsPhoto(receiptRows(sample), sample.id);
+}
+
+/**
+ * A straight scan of any receipt. `fade` (0 to 1) washes the print out, like
+ * old thermal paper: 0 is a crisp scan.
+ */
+export function renderRowsScan(rows: Row[], { fade = 0 }: { fade?: number } = {}): Buffer {
+  const paper = drawPaper(rows);
   const margin = 30;
   const canvas = createCanvas(paper.width + margin * 2, paper.height + margin * 2);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(paper, margin, margin);
+  if (fade > 0) {
+    ctx.fillStyle = `rgba(255, 253, 245, ${fade})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   return canvas.toBuffer("image/png");
 }
 
-/** A phone photo: tilted on a table, with a shadow, uneven light and noise. */
-export function renderReceiptPhoto(sample: SampleDocument): Buffer {
-  const paper = drawPaper(sample);
-  const random = seededRandom(sample.id);
+export interface PhotoOptions {
+  /** Rotation of the receipt on the table, in degrees. */
+  angle?: number;
+  /** Out-of-focus blur, in pixels of the final photo. 0 is sharp. */
+  blur?: number;
+}
+
+/** A phone photo of any receipt; `seed` makes the table and noise repeatable. */
+export function renderRowsPhoto(rows: Row[], seed: string, { angle = -3.2, blur = 0 }: PhotoOptions = {}): Buffer {
+  const paper = drawPaper(rows);
+  const random = seededRandom(seed);
   const width = 1200;
   const height = 1600;
   const canvas = createCanvas(width, height);
@@ -204,7 +227,7 @@ export function renderReceiptPhoto(sample: SampleDocument): Buffer {
   const scale = Math.min((height * 0.9) / paper.height, (width * 0.75) / paper.width);
   ctx.save();
   ctx.translate(width / 2 + 20, height / 2 + 10);
-  ctx.rotate((-3.2 * Math.PI) / 180);
+  ctx.rotate((angle * Math.PI) / 180);
   ctx.scale(scale, scale);
   ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
   ctx.shadowBlur = 40;
@@ -222,7 +245,21 @@ export function renderReceiptPhoto(sample: SampleDocument): Buffer {
   ctx.fillRect(0, 0, width, height);
 
   addNoise(ctx, width, height, random, 14);
+  if (blur > 0) return toJpeg(blurred(canvas, blur));
+  return toJpeg(canvas);
+}
+
+function toJpeg(canvas: Canvas): Buffer {
   return canvas.toBuffer("image/jpeg", 82);
+}
+
+/** A blurred copy, like a photo taken with the focus on the table. */
+function blurred(source: Canvas, pixels: number): Canvas {
+  const canvas = createCanvas(source.width, source.height);
+  const ctx = canvas.getContext("2d");
+  ctx.filter = `blur(${pixels}px)`;
+  ctx.drawImage(source, 0, 0);
+  return canvas;
 }
 
 function drawTable(ctx: SKRSContext2D, width: number, height: number, random: () => number) {

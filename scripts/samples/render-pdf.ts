@@ -12,10 +12,10 @@ import { PDFDocument, PDFFont, PDFPage, rgb, type RGB } from "pdf-lib";
 import type { SampleDocument } from "./data";
 import { formatDate, formatMoney, formatNumber, formatShort } from "./format";
 
-const A4 = { width: 595, height: 842 };
-const BLACK = rgb(0.1, 0.1, 0.12);
-const GREY = rgb(0.42, 0.44, 0.48);
-const LIGHT = rgb(0.85, 0.86, 0.88);
+export const A4 = { width: 595, height: 842 };
+export const BLACK = rgb(0.1, 0.1, 0.12);
+export const GREY = rgb(0.42, 0.44, 0.48);
+export const LIGHT = rgb(0.85, 0.86, 0.88);
 
 type Align = "left" | "right" | "center";
 
@@ -27,7 +27,7 @@ interface TextOptions {
 }
 
 /** A thin wrapper around a pdf-lib page with y measured from the top. */
-class Canvas {
+export class Canvas {
   constructor(
     readonly page: PDFPage,
     readonly regular: PDFFont,

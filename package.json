@@ -11,7 +11,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "extract": "tsx --env-file=.env.local --conditions=react-server scripts/extract-file.ts",
     "check:rate-limit": "tsx --env-file=.env.local --conditions=react-server scripts/check-rate-limit.ts",
-    "samples": "tsx scripts/samples/generate.ts"
+    "samples": "tsx scripts/samples/generate.ts",
+    "test-set": "tsx scripts/test-set/generate.ts",
+    "eval": "tsx --env-file=.env.local --conditions=react-server scripts/eval.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

@@ -1,0 +1,1723 @@
+[
+  {
+    "id": "stationery-invoice",
+    "seconds": 11.139,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 48,
+      "total": 48
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Harbour Lane Stationers Ltd",
+      "supplierAddress": "14 Quayside Road, Bristol BS1 6QA, United Kingdom",
+      "supplierTaxId": "GB 482 7710 36",
+      "customerName": "Bluebell Design Studio",
+      "documentNumber": "INV-2026-0187",
+      "issueDate": "2026-11-03",
+      "dueDate": "2026-12-03",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "A4 copier paper, 80gsm (box of 5 reams)",
+          "quantity": 6,
+          "unitPrice": 21.5,
+          "lineTotal": 129
+        },
+        {
+          "description": "Recycled A4 notebooks, ruled",
+          "quantity": 24,
+          "unitPrice": 2.85,
+          "lineTotal": 68.4
+        },
+        {
+          "description": "Gel pens, black (pack of 12)",
+          "quantity": 5,
+          "unitPrice": 7.2,
+          "lineTotal": 36
+        },
+        {
+          "description": "Highlighters, assorted (pack of 6)",
+          "quantity": 4,
+          "unitPrice": 4.6,
+          "lineTotal": 18.4
+        },
+        {
+          "description": "Lever arch files, A4",
+          "quantity": 15,
+          "unitPrice": 3.1,
+          "lineTotal": 46.5
+        },
+        {
+          "description": "Desk organiser, bamboo",
+          "quantity": 3,
+          "unitPrice": 18.95,
+          "lineTotal": 56.85
+        },
+        {
+          "description": "Whiteboard markers (pack of 8)",
+          "quantity": 6,
+          "unitPrice": 6.4,
+          "lineTotal": 38.4
+        },
+        {
+          "description": "Sticky notes 76x76mm (pack of 12)",
+          "quantity": 8,
+          "unitPrice": 5.75,
+          "lineTotal": 46
+        },
+        {
+          "description": "Stapler, heavy duty",
+          "quantity": 2,
+          "unitPrice": 24.99,
+          "lineTotal": 49.98
+        },
+        {
+          "description": "Staples 26/6 (box of 5000)",
+          "quantity": 5,
+          "unitPrice": 2.3,
+          "lineTotal": 11.5
+        },
+        {
+          "description": "Laminating pouches A4 (pack of 100)",
+          "quantity": 2,
+          "unitPrice": 12.8,
+          "lineTotal": 25.6
+        },
+        {
+          "description": "Next-day delivery",
+          "quantity": 1,
+          "unitPrice": 7.5,
+          "lineTotal": 7.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 534.13,
+      "taxRates": [
+        20
+      ],
+      "taxAmount": 106.83,
+      "total": 640.96
+    }
+  },
+  {
+    "id": "catering-invoice",
+    "seconds": 3.146,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Maison Fournier Traiteur",
+      "supplierAddress": "8 rue des Tanneurs 69002 Lyon, France",
+      "supplierTaxId": "FR 27 812455903",
+      "customerName": "Agence Colibri",
+      "documentNumber": "F-2026-0412",
+      "issueDate": "2026-10-28",
+      "dueDate": "2026-11-27",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Plateau repas « Saison » (entrée, plat, dessert)",
+          "quantity": 18,
+          "unitPrice": 19.5,
+          "lineTotal": 351
+        },
+        {
+          "description": "Assortiment de mignardises (36 pièces)",
+          "quantity": 2,
+          "unitPrice": 42,
+          "lineTotal": 84
+        },
+        {
+          "description": "Jus de pommes artisanal 1 L",
+          "quantity": 6,
+          "unitPrice": 4.2,
+          "lineTotal": 25.2
+        },
+        {
+          "description": "Vin rouge Côtes-du-Rhône 75 cl",
+          "quantity": 4,
+          "unitPrice": 12.9,
+          "lineTotal": 51.6
+        },
+        {
+          "description": "Service et mise en place",
+          "quantity": 1,
+          "unitPrice": 95,
+          "lineTotal": 95
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 606.8,
+      "taxRates": [
+        10,
+        20
+      ],
+      "taxAmount": 75.34,
+      "total": 682.14
+    }
+  },
+  {
+    "id": "web-studio-invoice",
+    "seconds": 14.943,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [
+      "lines-sum",
+      "total-math"
+    ],
+    "issues": [
+      "lines-sum",
+      "total-math"
+    ],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Copperline Web Studio LLC",
+      "supplierAddress": "2210 Alder Avenue, Suite 4, Portland, OR 97205, USA",
+      "supplierTaxId": "93-4417285",
+      "customerName": "Greenfield Bakery Co.",
+      "documentNumber": "1043",
+      "issueDate": "2026-11-14",
+      "dueDate": "2026-11-28",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "Homepage redesign (hours)",
+          "quantity": 18,
+          "unitPrice": 95,
+          "lineTotal": 1710
+        },
+        {
+          "description": "Online ordering setup (hours)",
+          "quantity": 12,
+          "unitPrice": 95,
+          "lineTotal": 1140
+        },
+        {
+          "description": "Hosting and maintenance, 12 months",
+          "quantity": 1,
+          "unitPrice": 240,
+          "lineTotal": 240
+        },
+        {
+          "description": "Content updates (hours)",
+          "quantity": 3.5,
+          "unitPrice": 95,
+          "lineTotal": 332.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 3242.5,
+      "taxRates": [],
+      "taxAmount": null,
+      "total": 3422.5
+    }
+  },
+  {
+    "id": "bakery-receipt",
+    "seconds": 11.057,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "BOULANGERIE DU CANAL",
+      "supplierAddress": "12 rue des Lilas 35000 Rennes",
+      "supplierTaxId": "FR 64 503218774",
+      "customerName": "",
+      "documentNumber": "0458",
+      "issueDate": "2026-12-05",
+      "dueDate": "",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "BAGUETTE TRADITION",
+          "quantity": 2,
+          "unitPrice": 1.3,
+          "lineTotal": 2.6
+        },
+        {
+          "description": "CROISSANT",
+          "quantity": 3,
+          "unitPrice": 1.25,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "PAIN AU CHOCOLAT",
+          "quantity": 2,
+          "unitPrice": 1.4,
+          "lineTotal": 2.8
+        },
+        {
+          "description": "TARTE AUX POMMES",
+          "quantity": 1,
+          "unitPrice": 4.5,
+          "lineTotal": 4.5
+        },
+        {
+          "description": "CAFE",
+          "quantity": 1,
+          "unitPrice": 2.2,
+          "lineTotal": 2.2
+        }
+      ],
+      "pricesIncludeTax": true,
+      "subtotal": 15.02,
+      "taxRates": [
+        5.5
+      ],
+      "taxAmount": 0.83,
+      "total": 15.85
+    }
+  },
+  {
+    "id": "hardware-receipt",
+    "seconds": 6.673,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "PINECREST HARDWARE",
+      "supplierAddress": "880 MILL STREET BURLINGTON, VT 05401",
+      "supplierTaxId": "",
+      "customerName": "",
+      "documentNumber": "20431-07",
+      "issueDate": "2026-11-21",
+      "dueDate": "",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "WOOD SCREWS #8 X 1-1/4\"",
+          "quantity": 2,
+          "unitPrice": 6.49,
+          "lineTotal": 12.98
+        },
+        {
+          "description": "PAINT ROLLER 9IN",
+          "quantity": 1,
+          "unitPrice": 8.99,
+          "lineTotal": 8.99
+        },
+        {
+          "description": "PAINTERS TAPE 1.88IN",
+          "quantity": 3,
+          "unitPrice": 4.29,
+          "lineTotal": 12.87
+        },
+        {
+          "description": "SANDPAPER ASSORTED",
+          "quantity": 1,
+          "unitPrice": 5.49,
+          "lineTotal": 5.49
+        },
+        {
+          "description": "DROP CLOTH 9X12",
+          "quantity": 1,
+          "unitPrice": 11.99,
+          "lineTotal": 11.99
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 52.32,
+      "taxRates": [
+        6
+      ],
+      "taxAmount": 3.14,
+      "total": 55.46
+    }
+  },
+  {
+    "id": "de-print-shop-invoice",
+    "seconds": 11.641,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Druckerei Weißhaupt GmbH",
+      "supplierAddress": "Lindenstraße 42, 10969 Berlin",
+      "supplierTaxId": "DE287415963",
+      "customerName": "Kanzlei Brandt & Partner",
+      "documentNumber": "RE-2026-1182",
+      "issueDate": "2026-11-24",
+      "dueDate": "2026-12-08",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Visitenkarten 350 g, 500 Stück",
+          "quantity": 4,
+          "unitPrice": 38.9,
+          "lineTotal": 155.6
+        },
+        {
+          "description": "Briefpapier A4, 1.000 Blatt",
+          "quantity": 2,
+          "unitPrice": 64.5,
+          "lineTotal": 129
+        },
+        {
+          "description": "Flyer DIN lang, 2.500 Stück",
+          "quantity": 1,
+          "unitPrice": 189,
+          "lineTotal": 189
+        },
+        {
+          "description": "Roll-up-Display 85 × 200 cm",
+          "quantity": 1,
+          "unitPrice": 149,
+          "lineTotal": 149
+        },
+        {
+          "description": "Gestaltung (Stunden)",
+          "quantity": 2.5,
+          "unitPrice": 72,
+          "lineTotal": 180
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 802.6,
+      "taxRates": [
+        19
+      ],
+      "taxAmount": 152.49,
+      "total": 955.09
+    }
+  },
+  {
+    "id": "ca-snow-removal-invoice",
+    "seconds": 16.903,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Northshore Snow Removal Inc.",
+      "supplierAddress": "1450 Marine Drive, North Vancouver, BC V7P 1T4, Canada",
+      "supplierTaxId": "81234 5678 RT0001",
+      "customerName": "Lonsdale Dental Clinic",
+      "documentNumber": "NS-3317",
+      "issueDate": "2026-12-01",
+      "dueDate": "2026-12-31",
+      "currency": "CAD",
+      "lineItems": [
+        {
+          "description": "Parking lot clearing (visits)",
+          "quantity": 8,
+          "unitPrice": 65,
+          "lineTotal": 520
+        },
+        {
+          "description": "Walkway salting (visits)",
+          "quantity": 8,
+          "unitPrice": 22.5,
+          "lineTotal": 180
+        },
+        {
+          "description": "Snow hauling (truck loads)",
+          "quantity": 2,
+          "unitPrice": 180,
+          "lineTotal": 360
+        },
+        {
+          "description": "Ice melt, 20 kg bag",
+          "quantity": 6,
+          "unitPrice": 18.75,
+          "lineTotal": 112.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 1172.5,
+      "taxRates": [
+        5,
+        7
+      ],
+      "taxAmount": 140.71,
+      "total": 1313.21
+    }
+  },
+  {
+    "id": "ch-watch-repair-invoice",
+    "seconds": 3.21,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Uhrenatelier Brunner AG",
+      "supplierAddress": "Marktgasse 17, 3011 Bern",
+      "supplierTaxId": "CHE-123.456.789",
+      "customerName": "Hotel Alpenblick",
+      "documentNumber": "2026-0731",
+      "issueDate": "2026-11-10",
+      "dueDate": "2026-12-10",
+      "currency": "CHF",
+      "lineItems": [
+        {
+          "description": "Revision Pendeluhr Lobby",
+          "quantity": 1,
+          "unitPrice": 1480,
+          "lineTotal": 1480
+        },
+        {
+          "description": "Batteriewechsel Wanduhren",
+          "quantity": 12,
+          "unitPrice": 18.5,
+          "lineTotal": 222
+        },
+        {
+          "description": "Revision Armbanduhr",
+          "quantity": 2,
+          "unitPrice": 245,
+          "lineTotal": 490
+        },
+        {
+          "description": "Ersatzteil Krone",
+          "quantity": 1,
+          "unitPrice": 65,
+          "lineTotal": 65
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 2257,
+      "taxRates": [
+        8.1
+      ],
+      "taxAmount": 182.82,
+      "total": 2439.82
+    }
+  },
+  {
+    "id": "uk-builders-merchant-3-pages",
+    "seconds": 19.028,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 256,
+      "total": 256
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Fenwick & Hale Building Supplies Ltd",
+      "supplierAddress": "Unit 7, Riverside Trading Estate, Leeds LS11 5QR",
+      "supplierTaxId": "GB 391 2245 87",
+      "customerName": "Morrow Construction Ltd",
+      "documentNumber": "FH-58214",
+      "issueDate": "2026-11-18",
+      "dueDate": "2026-12-18",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "Cement, 25 kg bag (delivery 1)",
+          "quantity": 2,
+          "unitPrice": 6.85,
+          "lineTotal": 13.7
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 1)",
+          "quantity": 9,
+          "unitPrice": 48.5,
+          "lineTotal": 436.5
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 1)",
+          "quantity": 16,
+          "unitPrice": 1.32,
+          "lineTotal": 21.12
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 1)",
+          "quantity": 23,
+          "unitPrice": 9.75,
+          "lineTotal": 224.25
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 1)",
+          "quantity": 7,
+          "unitPrice": 8.4,
+          "lineTotal": 58.8
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 1)",
+          "quantity": 14,
+          "unitPrice": 24.9,
+          "lineTotal": 348.6
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 1)",
+          "quantity": 21,
+          "unitPrice": 7.15,
+          "lineTotal": 150.15
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 1)",
+          "quantity": 5,
+          "unitPrice": 18.6,
+          "lineTotal": 93
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 1)",
+          "quantity": 12,
+          "unitPrice": 39.99,
+          "lineTotal": 479.88
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 1)",
+          "quantity": 19,
+          "unitPrice": 14.2,
+          "lineTotal": 269.8
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 2)",
+          "quantity": 3,
+          "unitPrice": 6.85,
+          "lineTotal": 20.55
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 2)",
+          "quantity": 10,
+          "unitPrice": 48.5,
+          "lineTotal": 485
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 2)",
+          "quantity": 17,
+          "unitPrice": 1.32,
+          "lineTotal": 22.44
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 2)",
+          "quantity": 24,
+          "unitPrice": 9.75,
+          "lineTotal": 234
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 2)",
+          "quantity": 8,
+          "unitPrice": 8.4,
+          "lineTotal": 67.2
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 2)",
+          "quantity": 15,
+          "unitPrice": 24.9,
+          "lineTotal": 373.5
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 2)",
+          "quantity": 22,
+          "unitPrice": 7.15,
+          "lineTotal": 157.3
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 2)",
+          "quantity": 6,
+          "unitPrice": 18.6,
+          "lineTotal": 111.6
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 2)",
+          "quantity": 13,
+          "unitPrice": 39.99,
+          "lineTotal": 519.87
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 2)",
+          "quantity": 20,
+          "unitPrice": 14.2,
+          "lineTotal": 284
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 3)",
+          "quantity": 4,
+          "unitPrice": 6.85,
+          "lineTotal": 27.4
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 3)",
+          "quantity": 11,
+          "unitPrice": 48.5,
+          "lineTotal": 533.5
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 3)",
+          "quantity": 18,
+          "unitPrice": 1.32,
+          "lineTotal": 23.76
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 3)",
+          "quantity": 2,
+          "unitPrice": 9.75,
+          "lineTotal": 19.5
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 3)",
+          "quantity": 9,
+          "unitPrice": 8.4,
+          "lineTotal": 75.6
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 3)",
+          "quantity": 16,
+          "unitPrice": 24.9,
+          "lineTotal": 398.4
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 3)",
+          "quantity": 23,
+          "unitPrice": 7.15,
+          "lineTotal": 164.45
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 3)",
+          "quantity": 7,
+          "unitPrice": 18.6,
+          "lineTotal": 130.2
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 3)",
+          "quantity": 14,
+          "unitPrice": 39.99,
+          "lineTotal": 559.86
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 3)",
+          "quantity": 21,
+          "unitPrice": 14.2,
+          "lineTotal": 298.2
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 4)",
+          "quantity": 5,
+          "unitPrice": 6.85,
+          "lineTotal": 34.25
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 4)",
+          "quantity": 12,
+          "unitPrice": 48.5,
+          "lineTotal": 582
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 4)",
+          "quantity": 19,
+          "unitPrice": 1.32,
+          "lineTotal": 25.08
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 4)",
+          "quantity": 3,
+          "unitPrice": 9.75,
+          "lineTotal": 29.25
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 4)",
+          "quantity": 10,
+          "unitPrice": 8.4,
+          "lineTotal": 84
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 4)",
+          "quantity": 17,
+          "unitPrice": 24.9,
+          "lineTotal": 423.3
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 4)",
+          "quantity": 24,
+          "unitPrice": 7.15,
+          "lineTotal": 171.6
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 4)",
+          "quantity": 8,
+          "unitPrice": 18.6,
+          "lineTotal": 148.8
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 4)",
+          "quantity": 15,
+          "unitPrice": 39.99,
+          "lineTotal": 599.85
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 4)",
+          "quantity": 22,
+          "unitPrice": 14.2,
+          "lineTotal": 312.4
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 5)",
+          "quantity": 6,
+          "unitPrice": 6.85,
+          "lineTotal": 41.1
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 5)",
+          "quantity": 13,
+          "unitPrice": 48.5,
+          "lineTotal": 630.5
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 5)",
+          "quantity": 20,
+          "unitPrice": 1.32,
+          "lineTotal": 26.4
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 5)",
+          "quantity": 4,
+          "unitPrice": 9.75,
+          "lineTotal": 39
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 5)",
+          "quantity": 11,
+          "unitPrice": 8.4,
+          "lineTotal": 92.4
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 5)",
+          "quantity": 18,
+          "unitPrice": 24.9,
+          "lineTotal": 448.2
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 5)",
+          "quantity": 2,
+          "unitPrice": 7.15,
+          "lineTotal": 14.3
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 5)",
+          "quantity": 9,
+          "unitPrice": 18.6,
+          "lineTotal": 167.4
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 5)",
+          "quantity": 16,
+          "unitPrice": 39.99,
+          "lineTotal": 639.84
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 5)",
+          "quantity": 23,
+          "unitPrice": 14.2,
+          "lineTotal": 326.6
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 6)",
+          "quantity": 7,
+          "unitPrice": 6.85,
+          "lineTotal": 47.95
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 6)",
+          "quantity": 14,
+          "unitPrice": 48.5,
+          "lineTotal": 679
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 6)",
+          "quantity": 21,
+          "unitPrice": 1.32,
+          "lineTotal": 27.72
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 6)",
+          "quantity": 5,
+          "unitPrice": 9.75,
+          "lineTotal": 48.75
+        },
+        {
+          "description": "Plasterboard 12.5mm 2400x1200 (delivery 6)",
+          "quantity": 12,
+          "unitPrice": 8.4,
+          "lineTotal": 100.8
+        },
+        {
+          "description": "Insulation roll 100mm, 8.3m² (delivery 6)",
+          "quantity": 19,
+          "unitPrice": 24.9,
+          "lineTotal": 473.1
+        },
+        {
+          "description": "Wood screws 5x60mm (box of 200) (delivery 6)",
+          "quantity": 3,
+          "unitPrice": 7.15,
+          "lineTotal": 21.45
+        },
+        {
+          "description": "Galvanised nails 75mm (5 kg) (delivery 6)",
+          "quantity": 10,
+          "unitPrice": 18.6,
+          "lineTotal": 186
+        },
+        {
+          "description": "Damp-proof membrane 4x25m (delivery 6)",
+          "quantity": 17,
+          "unitPrice": 39.99,
+          "lineTotal": 679.83
+        },
+        {
+          "description": "Copper pipe 15mm, 3m (delivery 6)",
+          "quantity": 24,
+          "unitPrice": 14.2,
+          "lineTotal": 340.8
+        },
+        {
+          "description": "Cement, 25 kg bag (delivery 7)",
+          "quantity": 8,
+          "unitPrice": 6.85,
+          "lineTotal": 54.8
+        },
+        {
+          "description": "Building sand, bulk bag (delivery 7)",
+          "quantity": 15,
+          "unitPrice": 48.5,
+          "lineTotal": 727.5
+        },
+        {
+          "description": "Concrete blocks 440x215x100 (delivery 7)",
+          "quantity": 22,
+          "unitPrice": 1.32,
+          "lineTotal": 29.04
+        },
+        {
+          "description": "Timber 47x100mm C24, 4.8m (delivery 7)",
+          "quantity": 6,
+          "unitPrice": 9.75,
+          "lineTotal": 58.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 14913.64,
+      "taxRates": [
+        20
+      ],
+      "taxAmount": 2982.73,
+      "total": 17896.37
+    }
+  },
+  {
+    "id": "us-tutoring-line-error",
+    "seconds": 5.097,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 12,
+      "total": 12
+    },
+    "expectedIssues": [
+      "line-math"
+    ],
+    "issues": [
+      "line-math"
+    ],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Bright Path Tutoring",
+      "supplierAddress": "318 Elm Street, Madison, WI 53703",
+      "supplierTaxId": "",
+      "customerName": "Rivera Family",
+      "documentNumber": "BP-0092",
+      "issueDate": "2026-11-30",
+      "dueDate": "",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "Math tutoring, grade 8",
+          "quantity": 6,
+          "unitPrice": 45,
+          "lineTotal": 270
+        },
+        {
+          "description": "SAT prep session",
+          "quantity": 4,
+          "unitPrice": 60,
+          "lineTotal": 260
+        },
+        {
+          "description": "Practice workbook",
+          "quantity": 2,
+          "unitPrice": 18.5,
+          "lineTotal": 37
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 567,
+      "taxRates": [],
+      "taxAmount": null,
+      "total": 567
+    }
+  },
+  {
+    "id": "nl-gardener-total-error",
+    "seconds": 9.206,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [
+      "total-math"
+    ],
+    "issues": [
+      "total-math"
+    ],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Groen & Zoon Hoveniers",
+      "supplierAddress": "Kerkstraat 21, 3581 RD Utrecht",
+      "supplierTaxId": "NL812345678B01",
+      "customerName": "VvE De Linde",
+      "documentNumber": "2026-0347",
+      "issueDate": "2026-11-12",
+      "dueDate": "2026-12-12",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Snoeiwerk haag (uur)",
+          "quantity": 6,
+          "unitPrice": 42.5,
+          "lineTotal": 255
+        },
+        {
+          "description": "Afvoer groenafval",
+          "quantity": 1,
+          "unitPrice": 85,
+          "lineTotal": 85
+        },
+        {
+          "description": "Buxus, 40 cm",
+          "quantity": 20,
+          "unitPrice": 6.95,
+          "lineTotal": 139
+        },
+        {
+          "description": "Bemesting gazon",
+          "quantity": 1,
+          "unitPrice": 64,
+          "lineTotal": 64
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 543,
+      "taxRates": [
+        21
+      ],
+      "taxAmount": 114.03,
+      "total": 675.03
+    }
+  },
+  {
+    "id": "ie-print-due-before-issue",
+    "seconds": 3.008,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 12,
+      "total": 12
+    },
+    "expectedIssues": [
+      "due-before-issue"
+    ],
+    "issues": [
+      "due-before-issue"
+    ],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Liffey Print & Copy Ltd",
+      "supplierAddress": "45 Capel Street, Dublin 1, D01 K7W2",
+      "supplierTaxId": "IE 6388047V",
+      "customerName": "Ormond Quay Events",
+      "documentNumber": "LPC-2291",
+      "issueDate": "2026-11-20",
+      "dueDate": "2026-11-06",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Event posters A2, full colour",
+          "quantity": 50,
+          "unitPrice": 3.2,
+          "lineTotal": 160
+        },
+        {
+          "description": "Roller banner 800x2000mm",
+          "quantity": 2,
+          "unitPrice": 95,
+          "lineTotal": 190
+        },
+        {
+          "description": "Programmes A5, 8 pages",
+          "quantity": 200,
+          "unitPrice": 0.85,
+          "lineTotal": 170
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 520,
+      "taxRates": [
+        23
+      ],
+      "taxAmount": 119.6,
+      "total": 639.6
+    }
+  },
+  {
+    "id": "uk-furniture-credit-note",
+    "seconds": 5.184,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 8,
+      "total": 8
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Kestrel Office Furniture Ltd",
+      "supplierAddress": "3 Canal Wharf Birmingham B1 2JR",
+      "supplierTaxId": "GB 274 8813 50",
+      "customerName": "Northgate Accountants LLP",
+      "documentNumber": "CN-0419",
+      "issueDate": "2026-11-26",
+      "dueDate": "",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "Returned: ergonomic chair (damaged)",
+          "quantity": 2,
+          "unitPrice": -189,
+          "lineTotal": -378
+        },
+        {
+          "description": "Delivery charge refunded",
+          "quantity": 1,
+          "unitPrice": -25,
+          "lineTotal": -25
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": -403,
+      "taxRates": [
+        20
+      ],
+      "taxAmount": -80.6,
+      "total": -483.6
+    }
+  },
+  {
+    "id": "us-outfitters-discount",
+    "seconds": 2.871,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Summit Trail Outfitters",
+      "supplierAddress": "77 Canyon Road, Boulder, CO 80302",
+      "supplierTaxId": "12-34567-0000",
+      "customerName": "Front Range Hiking Club",
+      "documentNumber": "ST-20877",
+      "issueDate": "2026-11-09",
+      "dueDate": "2026-12-09",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "Trekking poles (pair)",
+          "quantity": 10,
+          "unitPrice": 59.95,
+          "lineTotal": 599.5
+        },
+        {
+          "description": "Headlamp, 300 lumens",
+          "quantity": 10,
+          "unitPrice": 34,
+          "lineTotal": 340
+        },
+        {
+          "description": "First aid kit, group size",
+          "quantity": 2,
+          "unitPrice": 42.75,
+          "lineTotal": 85.5
+        },
+        {
+          "description": "Club discount 10%",
+          "quantity": 1,
+          "unitPrice": -102.5,
+          "lineTotal": -102.5
+        },
+        {
+          "description": "Shipping",
+          "quantity": 1,
+          "unitPrice": 24,
+          "lineTotal": 24
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 946.5,
+      "taxRates": [
+        8.845
+      ],
+      "taxAmount": 83.72,
+      "total": 1030.22
+    }
+  },
+  {
+    "id": "in-electricals-gst-invoice",
+    "seconds": 10.264,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Shree Ganesh Electricals",
+      "supplierAddress": "14 MG Road Pune, Maharashtra 411001",
+      "supplierTaxId": "27AAPFS1234K1Z5",
+      "customerName": "Lotus Residency Co-op Housing Society",
+      "documentNumber": "SGE/26-27/0458",
+      "issueDate": "2026-11-15",
+      "dueDate": "2026-11-30",
+      "currency": "INR",
+      "lineItems": [
+        {
+          "description": "LED panel light 18W",
+          "quantity": 40,
+          "unitPrice": 649,
+          "lineTotal": 25960
+        },
+        {
+          "description": "Ceiling fan 1200 mm",
+          "quantity": 12,
+          "unitPrice": 2450,
+          "lineTotal": 29400
+        },
+        {
+          "description": "MCB 32A double pole",
+          "quantity": 20,
+          "unitPrice": 385,
+          "lineTotal": 7700
+        },
+        {
+          "description": "Copper wire 2.5 sq mm, 90 m coil",
+          "quantity": 8,
+          "unitPrice": 2890,
+          "lineTotal": 23120
+        },
+        {
+          "description": "Installation charges",
+          "quantity": 1,
+          "unitPrice": 6500,
+          "lineTotal": 6500
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 92680,
+      "taxRates": [
+        9,
+        9
+      ],
+      "taxAmount": 16682.4,
+      "total": 109362.4
+    }
+  },
+  {
+    "id": "us-coffee-blurry-photo",
+    "seconds": 10.778,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "BLUE HERON COFFEE",
+      "supplierAddress": "512 Pike Street Seattle, WA 98101",
+      "supplierTaxId": "",
+      "customerName": "",
+      "documentNumber": "4471",
+      "issueDate": "2026-12-02",
+      "dueDate": "",
+      "currency": "USD",
+      "lineItems": [
+        {
+          "description": "LATTE 16OZ",
+          "quantity": 2,
+          "unitPrice": 5.25,
+          "lineTotal": 10.5
+        },
+        {
+          "description": "BLUEBERRY MUFFIN",
+          "quantity": 1,
+          "unitPrice": 3.95,
+          "lineTotal": 3.95
+        },
+        {
+          "description": "DRIP COFFEE 12OZ",
+          "quantity": 1,
+          "unitPrice": 2.95,
+          "lineTotal": 2.95
+        },
+        {
+          "description": "OAT MILK",
+          "quantity": 2,
+          "unitPrice": 0.75,
+          "lineTotal": 1.5
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 18.9,
+      "taxRates": [
+        10.35
+      ],
+      "taxAmount": 1.96,
+      "total": 20.86
+    }
+  },
+  {
+    "id": "uk-pub-faded-scan",
+    "seconds": 6.292,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": false,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 16,
+      "total": 16
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "THE CROOKED BILLET",
+      "supplierAddress": "9 Market Place York Y01 8RS",
+      "supplierTaxId": "318 4471 92",
+      "customerName": "",
+      "documentNumber": "2031",
+      "issueDate": "2026-11-29",
+      "dueDate": "",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "Pint of bitter",
+          "quantity": 4,
+          "unitPrice": 4.6,
+          "lineTotal": 18.4
+        },
+        {
+          "description": "Fish & chips",
+          "quantity": 2,
+          "unitPrice": 15.5,
+          "lineTotal": 31
+        },
+        {
+          "description": "Sticky toffee pudding",
+          "quantity": 1,
+          "unitPrice": 6.95,
+          "lineTotal": 6.95
+        },
+        {
+          "description": "Lime soda",
+          "quantity": 1,
+          "unitPrice": 2.8,
+          "lineTotal": 2.8
+        }
+      ],
+      "pricesIncludeTax": true,
+      "subtotal": 49.29,
+      "taxRates": [
+        20
+      ],
+      "taxAmount": 9.86,
+      "total": 59.15
+    }
+  },
+  {
+    "id": "es-tapas-receipt-photo",
+    "seconds": 8.905,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": false,
+      "issueDate": false,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "taxAmount": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 20,
+      "total": 20
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "TABERNA EL OLIVO",
+      "supplierAddress": "Calle de la Cava Baja 21, 28005 Madrid",
+      "supplierTaxId": "B87654321",
+      "customerName": "",
+      "documentNumber": "T-001-004311",
+      "issueDate": "2026-11-21",
+      "dueDate": "",
+      "currency": "EUR",
+      "lineItems": [
+        {
+          "description": "Caña de cerveza",
+          "quantity": 3,
+          "unitPrice": 2.5,
+          "lineTotal": 7.5
+        },
+        {
+          "description": "Croquetas de jamón",
+          "quantity": 1,
+          "unitPrice": 9.8,
+          "lineTotal": 9.8
+        },
+        {
+          "description": "Tortilla española",
+          "quantity": 1,
+          "unitPrice": 8.5,
+          "lineTotal": 8.5
+        },
+        {
+          "description": "Pulpo a la gallega",
+          "quantity": 1,
+          "unitPrice": 18.9,
+          "lineTotal": 18.9
+        },
+        {
+          "description": "Agua mineral",
+          "quantity": 1,
+          "unitPrice": 2.2,
+          "lineTotal": 2.2
+        }
+      ],
+      "pricesIncludeTax": true,
+      "subtotal": 42.64,
+      "taxRates": [
+        10
+      ],
+      "taxAmount": 4.26,
+      "total": 46.9
+    }
+  }
+]
