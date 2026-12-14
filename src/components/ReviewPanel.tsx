@@ -8,6 +8,7 @@ import type { DocumentEntry } from "@/lib/documents/state";
 import type { Invoice } from "@/lib/invoice/schema";
 
 import { InvoiceForm } from "./InvoiceForm";
+import { ExportMenu } from "./ExportMenu";
 import { ImagePreview } from "./ImagePreview";
 import { PdfPreview } from "./PdfPreview";
 
@@ -77,29 +78,37 @@ function ReviewHeader({
   const edited = !sameValues(doc.invoice, doc.extracted);
 
   return (
-    <div
-      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${
-        ok ? "bg-emerald-50 text-emerald-800" : "bg-orange-50 text-orange-800"
-      }`}
-      role="status"
-    >
-      <div className="flex flex-col">
-        <span className="font-semibold">{ok ? `✓ ${label}` : `⚠ ${label}`}</span>
-        <span className="text-xs opacity-80">
-          {ok
-            ? "The amounts add up and the required fields are present."
-            : "Fix the highlighted fields; the checks run again as you type."}
-        </span>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-sm font-semibold text-neutral-900" title={doc.fileName}>
+          {doc.fileName}
+        </h2>
+        <ExportMenu documents={[{ fileName: doc.fileName, invoice }]} />
       </div>
-      {edited && (
-        <button
-          type="button"
-          onClick={onRevert}
-          className="rounded-md border border-current/30 px-2.5 py-1 text-xs font-medium hover:bg-white/60"
-        >
-          Undo my changes
-        </button>
-      )}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${
+          ok ? "bg-emerald-50 text-emerald-800" : "bg-orange-50 text-orange-800"
+        }`}
+        role="status"
+      >
+        <div className="flex flex-col">
+          <span className="font-semibold">{ok ? `✓ ${label}` : `⚠ ${label}`}</span>
+          <span className="text-xs opacity-80">
+            {ok
+              ? "The amounts add up and the required fields are present."
+              : "Fix the highlighted fields; the checks run again as you type."}
+          </span>
+        </div>
+        {edited && (
+          <button
+            type="button"
+            onClick={onRevert}
+            className="rounded-md border border-current/30 px-2.5 py-1 text-xs font-medium hover:bg-white/60"
+          >
+            Undo my changes
+          </button>
+        )}
+      </div>
     </div>
   );
 }

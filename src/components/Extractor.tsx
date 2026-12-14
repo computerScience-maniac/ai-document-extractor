@@ -14,6 +14,7 @@ import {
 import type { Sample } from "@/lib/samples";
 
 import { DocumentList } from "./DocumentList";
+import { ExportMenu } from "./ExportMenu";
 import { ReviewPanel } from "./ReviewPanel";
 import { UploadPanel } from "./UploadPanel";
 
@@ -138,6 +139,10 @@ export function Extractor() {
   }
 
   const selected = state.documents.find((doc) => doc.id === state.selectedId);
+  /** Documents that were read, with their current (corrected) values. */
+  const ready = state.documents.flatMap((doc) =>
+    doc.status === "ready" && doc.invoice ? [{ fileName: doc.fileName, invoice: doc.invoice }] : [],
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -145,6 +150,15 @@ export function Extractor() {
 
       {(state.documents.length > 0 || notice) && (
         <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-neutral-900">Your documents</h2>
+            {ready.length > 0 && (
+              <ExportMenu
+                documents={ready}
+                label={ready.length === 1 ? "Export 1 document" : `Export all ${ready.length}`}
+              />
+            )}
+          </div>
           {notice && (
             <p role="status" className="text-sm text-neutral-600">
               {notice}
