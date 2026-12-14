@@ -39,9 +39,9 @@ correct any field and download an Excel file. The five samples are from fictiona
 ## How it works
 
 ```
-file ──► checks (type, size, not empty) ──► rate limit ──► Gemini reads the document ──► JSON in a strict schema
-                                                                                              │
-browser ◄── fields + automatic checks ◄── tidy up (text, currency, empty values) ◄── validate ┘
+file ──► checks (type, size, not empty) ──► rate limit ──► Gemini reads the document
+                                                                                │
+browser ◄── fields + automatic checks ◄── tidy up ◄── validate (schema) ◄───────┘
    │
    └─► review and correct (checks re-run on every edit) ──► export Excel / CSV / JSON
 ```
