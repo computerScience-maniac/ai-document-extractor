@@ -95,6 +95,10 @@ export function PdfPreview({ file, fileName }: { file: Blob; fileName: string })
     <div className="flex flex-col gap-2">
       <div
         ref={frameRef}
+        // A scrolling box: focusable, so it can be scrolled with the keyboard.
+        tabIndex={0}
+        role="region"
+        aria-label={`Preview of ${fileName}`}
         className="max-h-[60vh] overflow-auto rounded-lg border border-neutral-200 bg-neutral-50 lg:max-h-[80vh]"
       >
         {failed ? (

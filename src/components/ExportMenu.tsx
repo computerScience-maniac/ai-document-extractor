@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { buildExport, downloadFile, toJson, type ExportFormat } from "@/lib/export/files";
 import type { ExportDocument } from "@/lib/export/table";
@@ -14,6 +14,9 @@ const OPTIONS: { format: ExportFormat; label: string; hint: string }[] = [
 /**
  * A small "Export" menu: Excel, the two CSV files, or JSON to the clipboard.
  * Exports the values as they are now, including the reviewer's corrections.
+ *
+ * Works like a standard menu from the keyboard: opening it focuses the first
+ * choice, the arrow keys move, Enter picks, Escape or Tab closes it.
  */
 export function ExportMenu({
   documents,
@@ -27,6 +30,34 @@ export function ExportMenu({
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const itemsRef = useRef<HTMLDivElement>(null);
+
+  const items = () => [...(itemsRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  /** Closes the menu and gives focus back to its button, so it isn't lost. */
+  function close() {
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (open) items()[0]?.focus();
+  }, [open]);
+
+  function onMenuKey(event: ReactKeyboardEvent) {
+    const list = items();
+    const current = list.indexOf(document.activeElement as HTMLElement);
+    const moveTo = (index: number) => {
+      event.preventDefault();
+      list[(index + list.length) % list.length]?.focus();
+    };
+    if (event.key === "ArrowDown") moveTo(current + 1);
+    else if (event.key === "ArrowUp") moveTo(current - 1);
+    else if (event.key === "Home") moveTo(0);
+    else if (event.key === "End") moveTo(list.length - 1);
+    else if (event.key === "Tab") setOpen(false);
+  }
 
   // Close on a click elsewhere or on Escape.
   useEffect(() => {
@@ -35,7 +66,7 @@ export function ExportMenu({
       if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") close();
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
@@ -59,12 +90,13 @@ export function ExportMenu({
     } catch {
       setCopied("failed");
     }
-    setOpen(false);
+    close();
   }
 
   return (
     <div ref={menuRef} className={`relative ${className}`}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
@@ -76,7 +108,10 @@ export function ExportMenu({
 
       {open && (
         <div
+          ref={itemsRef}
           role="menu"
+          aria-label={label}
+          onKeyDown={onMenuKey}
           className="absolute right-0 z-10 mt-1 flex w-64 flex-col rounded-lg border border-neutral-200 bg-white p-1 shadow-lg"
         >
           {OPTIONS.map((option) => (
@@ -84,9 +119,10 @@ export function ExportMenu({
               key={option.format}
               type="button"
               role="menuitem"
+              tabIndex={-1}
               onClick={() => {
                 downloadFile(buildExport(documents, option.format));
-                setOpen(false);
+                close();
               }}
               className="flex flex-col items-start rounded-md px-3 py-2 text-left hover:bg-neutral-100"
             >
@@ -98,6 +134,7 @@ export function ExportMenu({
           <button
             type="button"
             role="menuitem"
+            tabIndex={-1}
             onClick={copyJson}
             className="flex flex-col items-start rounded-md px-3 py-2 text-left hover:bg-neutral-100"
           >

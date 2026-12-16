@@ -48,7 +48,7 @@ export function UploadPanel({
             setDragging(false);
             onFiles(Array.from(event.dataTransfer.files));
           }}
-          className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-10 text-center transition ${
+          className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed px-4 py-10 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-neutral-900 has-[:focus-visible]:ring-offset-2 ${
             dragging ? "border-neutral-900 bg-neutral-50" : "border-neutral-300 hover:border-neutral-500"
           }`}
         >
