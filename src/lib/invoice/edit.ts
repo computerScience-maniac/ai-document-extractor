@@ -11,29 +11,55 @@ import type { Invoice, LineItem } from "./schema";
  *
  * Returns null for an empty box (the value is missing) and undefined when
  * the text is not a number, so the field can be flagged instead of saved.
+ * Badly grouped digits ("1,2,3") and numbers too large to hold are not numbers.
  */
 export function parseNumberInput(text: string): number | null | undefined {
-  let value = text
+  const value = text
     .trim()
     .replace(/[\s  ']/g, "") // spaces and apostrophes used as thousands separators
     .replace(/^−/, "-") // typographic minus sign
     .replace(/%$/, "");
   if (value === "") return null;
 
+  const decimal = decimalSeparator(value);
+  const thousands = decimal === "," ? "." : decimal === "." ? "," : value.includes(",") ? "," : ".";
+  const cut = decimal ? value.lastIndexOf(decimal) : value.length;
+  const integer = ungroup(value.slice(0, cut), thousands);
+  if (integer === undefined) return undefined;
+
+  const plain = decimal ? `${integer}.${value.slice(cut + 1)}` : integer;
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(plain)) return undefined;
+  const number = Number(plain);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+/**
+ * Which character separates the decimals, or null for a whole number.
+ * With both "," and ".", the last one does ("1.234,50", "1,234.50").
+ * A single comma is decimal unless exactly 3 digits follow ("12,5" but "1,234");
+ * a single dot is always decimal ("1.234" is 1.234); repeated ones group thousands.
+ */
+function decimalSeparator(value: string): "," | "." | null {
   const lastComma = value.lastIndexOf(",");
   const lastDot = value.lastIndexOf(".");
-  if (lastComma !== -1 && lastDot !== -1) {
-    // Both present: whichever comes last is the decimal separator.
-    const [thousands, decimal] = lastComma > lastDot ? [".", ","] : [",", "."];
-    value = value.split(thousands).join("").replace(decimal, ".");
-  } else if (lastComma !== -1) {
-    // "12,5" and "12,50" use a decimal comma; "1,234" and "1,234,567" group thousands.
+  if (lastComma !== -1 && lastDot !== -1) return lastComma > lastDot ? "," : ".";
+  if (lastComma !== -1) {
     const parts = value.split(",");
-    value = parts.length === 2 && parts[1].length !== 3 ? parts.join(".") : parts.join("");
+    return parts.length === 2 && parts[1].length !== 3 ? "," : null;
   }
+  if (lastDot !== -1) return value.split(".").length === 2 ? "." : null;
+  return null;
+}
 
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(value)) return undefined;
-  return Number(value);
+/**
+ * Removes thousands separators, if they are where they belong: groups of 3
+ * ("1,234,567") or the Indian lakh style ("1,09,362"). Undefined otherwise.
+ */
+function ungroup(integer: string, separator: string): string | undefined {
+  if (!integer.includes(separator)) return integer;
+  const s = separator === "." ? "\\." : separator;
+  const grouped = new RegExp(`^-?(\\d{1,3}(${s}\\d{3})+|\\d{1,2}(${s}\\d{2})*${s}\\d{3})$`);
+  return grouped.test(integer) ? integer.split(separator).join("") : undefined;
 }
 
 /** Shows a number in an input box, with at least `minDecimals` decimals. */

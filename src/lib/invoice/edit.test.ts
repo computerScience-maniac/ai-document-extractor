@@ -49,6 +49,24 @@ describe("parseNumberInput", () => {
     assert.equal(parseNumberInput("12a"), undefined);
     assert.equal(parseNumberInput("1.2.3"), undefined);
   });
+
+  test("reads repeated dots and the Indian lakh style as thousands", () => {
+    assert.equal(parseNumberInput("1.234.567"), 1234567);
+    assert.equal(parseNumberInput("1.234.567,89"), 1234567.89);
+    assert.equal(parseNumberInput("1,09,362.40"), 109362.4);
+    assert.equal(parseNumberInput("-1,234.50"), -1234.5);
+  });
+
+  test("rejects badly grouped digits instead of joining them", () => {
+    assert.equal(parseNumberInput("1,2,3"), undefined);
+    assert.equal(parseNumberInput("12,34,5"), undefined);
+    assert.equal(parseNumberInput("1,23.45"), undefined);
+    assert.equal(parseNumberInput("1,234.567.8"), undefined);
+  });
+
+  test("rejects a number too large to hold, which would be saved as Infinity", () => {
+    assert.equal(parseNumberInput("9".repeat(400)), undefined);
+  });
 });
 
 describe("formatNumberInput", () => {
