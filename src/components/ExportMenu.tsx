@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { csvStyleFor } from "@/lib/export/csv";
 import { buildExport, downloadFile, toJson, type ExportFormat } from "@/lib/export/files";
 import type { ExportDocument } from "@/lib/export/table";
 
@@ -121,7 +122,8 @@ export function ExportMenu({
               role="menuitem"
               tabIndex={-1}
               onClick={() => {
-                downloadFile(buildExport(documents, option.format));
+                // The CSV follows the visitor's own number format, as their Excel does.
+                downloadFile(buildExport(documents, option.format, { csvStyle: csvStyleFor(navigator.language) }));
                 close();
               }}
               className="flex flex-col items-start rounded-md px-3 py-2 text-left hover:bg-neutral-100"

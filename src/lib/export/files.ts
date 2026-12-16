@@ -1,6 +1,6 @@
 import { runChecks } from "@/lib/invoice/checks";
 
-import { toCsv } from "./csv";
+import { toCsv, type CsvStyle } from "./csv";
 import { invoicesTable, lineItemsTable, type ExportDocument } from "./table";
 import { toXlsx } from "./xlsx";
 
@@ -13,7 +13,15 @@ export interface ExportFile {
   data: Uint8Array | string;
 }
 
-export function buildExport(documents: ExportDocument[], format: ExportFormat, today = new Date()): ExportFile {
+/**
+ * `csvStyle` is the visitor's (see csvStyleFor), so the CSV opens in their
+ * Excel with one value per column.
+ */
+export function buildExport(
+  documents: ExportDocument[],
+  format: ExportFormat,
+  { today = new Date(), csvStyle }: { today?: Date; csvStyle?: CsvStyle } = {},
+): ExportFile {
   const base = baseName(documents, today);
   switch (format) {
     case "xlsx":
@@ -23,9 +31,9 @@ export function buildExport(documents: ExportDocument[], format: ExportFormat, t
         data: toXlsx([invoicesTable(documents), lineItemsTable(documents)]),
       };
     case "csv-invoices":
-      return { name: `${base}-invoices.csv`, type: "text/csv;charset=utf-8", data: toCsv(invoicesTable(documents)) };
+      return { name: `${base}-invoices.csv`, type: "text/csv;charset=utf-8", data: toCsv(invoicesTable(documents), csvStyle) };
     case "csv-lines":
-      return { name: `${base}-line-items.csv`, type: "text/csv;charset=utf-8", data: toCsv(lineItemsTable(documents)) };
+      return { name: `${base}-line-items.csv`, type: "text/csv;charset=utf-8", data: toCsv(lineItemsTable(documents), csvStyle) };
   }
 }
 

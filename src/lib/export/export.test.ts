@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 
 import { emptyInvoice, type Invoice } from "@/lib/invoice/schema";
 
-import { toCsv } from "./csv";
+import { csvStyleFor, toCsv } from "./csv";
 import { buildExport, toJson } from "./files";
 import { invoicesTable, lineItemsTable, type ExportDocument } from "./table";
 import { columnLetter, excelDate, toXlsx } from "./xlsx";
@@ -85,6 +85,27 @@ describe("CSV", () => {
     assert.equal(csv, '﻿A,B\r\n"Paper, A4 ""premium""\nbox",12.5\r\n,-3\r\n');
   });
 
+  test("uses semicolons and decimal commas where Excel expects them", () => {
+    const csv = toCsv(
+      {
+        name: "t",
+        columns: [{ header: "A", type: "text" }, { header: "B", type: "amount" }],
+        rows: [["Plateau; repas", 1234.5], ["Vin, rouge", -3]],
+      },
+      csvStyleFor("fr-FR"),
+    );
+    assert.equal(csv, '﻿A;B\r\n"Plateau; repas";1234,5\r\nVin, rouge;-3\r\n');
+  });
+
+  test("picks the style from the visitor's number format", () => {
+    for (const locale of ["fr-FR", "de-DE", "es-ES", "nl-NL", "pt-BR"]) {
+      assert.deepEqual(csvStyleFor(locale), { separator: ";", decimal: "," }, locale);
+    }
+    for (const locale of ["en-US", "en-GB", "en-IN", "ja-JP", "not a locale", undefined]) {
+      assert.deepEqual(csvStyleFor(locale), { separator: ",", decimal: "." }, String(locale));
+    }
+  });
+
   test("text from a document can never run as a formula", () => {
     const evil = invoice({ supplierName: '=HYPERLINK("http://evil.example","Click")' });
     const csv = toCsv(invoicesTable([{ fileName: "x.pdf", invoice: evil }]));
@@ -130,7 +151,7 @@ describe("Excel", () => {
     const cell = /<c r="E2"[^>]*><is><t xml:space="preserve">([^<]*)<\/t>/.exec(sheet)?.[1] ?? "";
     assert.equal(cell.length, 32_767);
     assert.ok(cell.endsWith("…"));
-    // The CSV follows the same limit, since Excel opens it too.
+    // The CSV keeps to the same limit per cell.
     const csvRow = toCsv(lineItemsTable([{ fileName: "x.pdf", invoice: long }])).split("\r\n")[1];
     assert.equal(csvRow.split(",")[4].length, 32_767);
   });
@@ -163,12 +184,12 @@ describe("files", () => {
   const today = new Date("2026-12-13T10:00:00Z");
 
   test("names a single document after its number", () => {
-    assert.equal(buildExport([catering], "xlsx", today).name, "F-2026-0412.xlsx");
-    assert.equal(buildExport([catering], "csv-lines", today).name, "F-2026-0412-line-items.csv");
+    assert.equal(buildExport([catering], "xlsx", { today }).name, "F-2026-0412.xlsx");
+    assert.equal(buildExport([catering], "csv-lines", { today }).name, "F-2026-0412-line-items.csv");
   });
 
   test("names several documents after the day", () => {
-    assert.equal(buildExport([catering, withTypo], "csv-invoices", today).name, "invoices-2026-12-13-invoices.csv");
+    assert.equal(buildExport([catering, withTypo], "csv-invoices", { today }).name, "invoices-2026-12-13-invoices.csv");
   });
 
   test("JSON: one object for one document, a list for several, with the checks", () => {
