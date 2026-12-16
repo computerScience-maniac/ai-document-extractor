@@ -31,6 +31,18 @@ export interface Table {
 
 const column = (header: string, type: ColumnType = "text"): Column => ({ header, type });
 
+/** Excel holds at most this many characters in a cell, and refuses a file with more. */
+export const MAX_CELL_TEXT = 32_767;
+
+/** Text cut to fit one spreadsheet cell, ending with "…" when it was cut. */
+export function fitCell(text: string): string {
+  if (text.length <= MAX_CELL_TEXT) return text;
+  let end = MAX_CELL_TEXT - 1;
+  // Don't split a character stored as two UTF-16 units, like an emoji.
+  if (/[\uD800-\uDBFF]/.test(text[end - 1])) end -= 1;
+  return text.slice(0, end) + "…";
+}
+
 export function invoicesTable(documents: ExportDocument[]): Table {
   return {
     name: "Invoices",

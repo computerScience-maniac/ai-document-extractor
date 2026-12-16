@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 
 import { isValidDate } from "@/lib/invoice/checks";
 
-import type { Cell, Column, Table } from "./table";
+import { fitCell, type Cell, type Column, type Table } from "./table";
 
 /**
  * Writes tables as an Excel workbook (.xlsx), one sheet per table.
@@ -148,19 +148,25 @@ function valueCell(ref: string, value: Cell, column: Column): string {
   if (value === null || value === "") return "";
   if (typeof value === "boolean") return `<c r="${ref}" t="b"><v>${value ? 1 : 0}</v></c>`;
   if (typeof value === "number") {
+    if (!Number.isFinite(value)) return "";
     const style = column.type === "amount" ? STYLE.amount : STYLE.default;
     return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
   }
   // A real date, so it sorts and filters as one; anything else stays text.
-  if (column.type === "date" && isValidDate(value)) {
+  // Excel's calendar starts in 1900 (and gets its first two months wrong).
+  if (column.type === "date" && isValidDate(value) && value >= "1900-03-01") {
     return `<c r="${ref}" s="${STYLE.date}"><v>${excelDate(value)}</v></c>`;
   }
   return textCell(ref, value, STYLE.default);
 }
 
-/** Text is stored in the cell itself; it is never read as a formula. */
+/**
+ * Text is stored in the cell itself; it is never read as a formula.
+ * Characters XML forbids are dropped first, then the text is cut to fit a cell.
+ */
 function textCell(ref: string, text: string, style: number): string {
-  return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
+  const fitted = fitCell(text.replace(FORBIDDEN_IN_XML, ""));
+  return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escapeXml(fitted)}</t></is></c>`;
 }
 
 /** Excel counts days from 1899-12-30. */
@@ -192,11 +198,17 @@ function sheetName(name: string): string {
   return name.replace(/[:\\/?*[\]]/g, " ").slice(0, 31);
 }
 
+/**
+ * Characters that are not allowed in XML at all: control characters, U+FFFE
+ * and U+FFFF, and halves of an emoji-style pair that lost their other half.
+ */
+const FORBIDDEN_IN_XML =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 function escapeXml(text: string): string {
   return (
     text
-      // Control characters are not allowed in XML at all.
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+      .replace(FORBIDDEN_IN_XML, "")
       .replaceAll("&", "&amp;")
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")

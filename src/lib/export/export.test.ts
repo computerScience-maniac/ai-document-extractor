@@ -124,6 +124,34 @@ describe("Excel", () => {
     assert.match(sheet, /<c r="D2" t="inlineStr" s="0"><is><t xml:space="preserve">2026-02-30<\/t>/);
   });
 
+  test("cuts text to Excel's 32,767 characters per cell, which it refuses to open otherwise", () => {
+    const long = invoice({ lineItems: [{ description: "x".repeat(40_000), quantity: 1, unitPrice: 1, lineTotal: 1 }] });
+    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ fileName: "x.pdf", invoice: long }])]))["xl/worksheets/sheet1.xml"];
+    const cell = /<c r="E2"[^>]*><is><t xml:space="preserve">([^<]*)<\/t>/.exec(sheet)?.[1] ?? "";
+    assert.equal(cell.length, 32_767);
+    assert.ok(cell.endsWith("…"));
+    // The CSV follows the same limit, since Excel opens it too.
+    const csvRow = toCsv(lineItemsTable([{ fileName: "x.pdf", invoice: long }])).split("\r\n")[1];
+    assert.equal(csvRow.split(",")[4].length, 32_767);
+  });
+
+  test("never cuts an emoji or other character in half at the limit", () => {
+    const text = "x".repeat(32_765) + "😀😀";
+    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ fileName: "x.pdf", invoice: invoice({ lineItems: [{ description: text, quantity: 1, unitPrice: 1, lineTotal: 1 }] }) }])]))["xl/worksheets/sheet1.xml"];
+    assert.doesNotMatch(sheet, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  test("leaves out characters XML forbids, which would make Excel repair the file", () => {
+    const sheet = unzipXlsx(toXlsx([invoicesTable([{ fileName: "x.pdf", invoice: invoice({ supplierName: "A\u0001B￾C\uD800D" }) }])]))["xl/worksheets/sheet1.xml"];
+    assert.match(sheet, /<t xml:space="preserve">ABCD<\/t>/);
+  });
+
+  test("a number that is not finite is left empty, and dates before 1900 stay as text", () => {
+    const sheet = unzipXlsx(toXlsx([invoicesTable([{ fileName: "x.pdf", invoice: invoice({ total: Infinity, subtotal: NaN, issueDate: "1899-12-31" }) }])]))["xl/worksheets/sheet1.xml"];
+    assert.doesNotMatch(sheet, /<v>(Infinity|NaN)<\/v>/);
+    assert.match(sheet, /<c r="D2" t="inlineStr" s="0"><is><t xml:space="preserve">1899-12-31<\/t>/);
+  });
+
   test("counts dates and columns like Excel", () => {
     assert.equal(excelDate("1900-03-01"), 61);
     assert.equal(excelDate("2026-01-01"), 46023);
