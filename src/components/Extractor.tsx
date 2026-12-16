@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useReducer, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
 import { fileFingerprint } from "@/lib/documents/fingerprint";
@@ -42,6 +42,8 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
   /** Shown once, above the list, when no more documents can be read today. */
   const [dailyLimitMessage, setDailyLimitMessage] = useState<string | null>(null);
   const documentsSection = useRef<HTMLDivElement>(null);
+  /** Set by "Try a sample invoice": bring the documents into view once they are drawn. */
+  const scrollToDocuments = useRef(false);
 
   /** Documents removed while waiting in the queue are not sent. */
   const removedIds = useRef(new Set<string>());
@@ -137,12 +139,17 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
   }
 
   async function tryFeaturedSample() {
+    scrollToDocuments.current = true;
     await addSample(featuredSample);
-    // Bring the document and its review into view, after React has drawn them.
-    requestAnimationFrame(() =>
-      documentsSection.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
   }
+
+  // Runs after React has drawn the list: on the first sample the list did
+  // not exist yet, so scrolling straight away found nothing (seen in Safari).
+  useEffect(() => {
+    if (!scrollToDocuments.current || !documentsSection.current) return;
+    scrollToDocuments.current = false;
+    documentsSection.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   function remove(id: string) {
     const doc = state.documents.find((d) => d.id === id);
