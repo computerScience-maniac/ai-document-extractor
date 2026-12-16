@@ -24,10 +24,10 @@ export function PdfPreview({ file, fileName }: { file: Blob; fileName: string })
 
     (async () => {
       try {
-        const pdfjs = await loadPdfJs();
+        const { pdfjs, worker } = await loadPdfJs();
         const data = new Uint8Array(await file.arrayBuffer());
         if (cancelled) return;
-        loadingTask = pdfjs.getDocument({ data });
+        loadingTask = pdfjs.getDocument({ data, worker });
         const opened = await loadingTask.promise;
         if (!cancelled) setPdf(opened);
       } catch (err) {
@@ -39,7 +39,7 @@ export function PdfPreview({ file, fileName }: { file: Blob; fileName: string })
 
     return () => {
       cancelled = true;
-      // Frees the memory the document uses in the worker.
+      // Frees the memory the document uses in the worker (the worker stays).
       void loadingTask?.destroy();
     };
   }, [file]);
@@ -78,7 +78,10 @@ export function PdfPreview({ file, fileName }: { file: Blob; fileName: string })
       task = page.render({ canvas, viewport });
       // A newer page or size cancels this drawing; that is expected.
       await task.promise.catch(() => {});
-    })().catch((err) => console.warn("[preview] could not draw the page:", err));
+    })().catch((err) => {
+      // Switching to another document stops the drawing; that is expected.
+      if (!cancelled) console.warn("[preview] could not draw the page:", err);
+    });
 
     return () => {
       cancelled = true;

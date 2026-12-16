@@ -5,18 +5,26 @@
 
 type PdfJs = typeof import("pdfjs-dist");
 
-let loading: Promise<PdfJs> | null = null;
+export interface PdfReader {
+  pdfjs: PdfJs;
+  /**
+   * One background worker shared by every preview, so a large PDF never
+   * freezes the page. We create it ourselves: a worker PDF.js creates is
+   * shut down with the document that started it, which broke the next
+   * preview when the visitor switched quickly between two PDFs.
+   */
+  worker: InstanceType<PdfJs["PDFWorker"]>;
+}
 
-export function loadPdfJs(): Promise<PdfJs> {
+let loading: Promise<PdfReader> | null = null;
+
+export function loadPdfJs(): Promise<PdfReader> {
   loading ??= import("pdfjs-dist")
     .then((pdfjs) => {
-      // PDF.js reads files in a background worker, so a large PDF
-      // never freezes the page.
-      pdfjs.GlobalWorkerOptions.workerPort = new Worker(
-        new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url),
-        { type: "module" },
-      );
-      return pdfjs;
+      const port = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), {
+        type: "module",
+      });
+      return { pdfjs, worker: pdfjs.PDFWorker.create({ port }) };
     })
     .catch((err) => {
       loading = null; // let the next preview try again
