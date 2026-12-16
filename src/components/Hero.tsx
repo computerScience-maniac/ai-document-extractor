@@ -37,9 +37,10 @@ export function Hero({ dailyLimit }: { dailyLimit: number }) {
 
       <aside className="max-w-3xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <p>
-          <strong>This is a demo.</strong> Please don&apos;t upload real personal or confidential
-          documents. Uploaded files are processed in memory and never stored by this demo. Each visitor can
-          read up to {dailyLimit} documents a day.
+          <strong>This is a demo.</strong> Files are sent to Google&apos;s Gemini API to be read. On
+          the free tier Google may use them to improve its models, so don&apos;t upload real or
+          confidential documents. This demo stores nothing. Each visitor can read up to {dailyLimit}{" "}
+          documents a day.
         </p>
       </aside>
     </section>

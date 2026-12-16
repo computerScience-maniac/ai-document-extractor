@@ -73,10 +73,11 @@ export default function Home() {
       </section>
 
       <footer className="border-t border-neutral-200 py-6 text-xs text-neutral-500">
-        All companies in the sample documents are fictional. Each file you upload is sent to
-        Google&apos;s Gemini API to be read, then dropped: this demo saves no files and no
-        extracted data on its server, and your corrections stay in your browser until you close
-        the page.
+        All companies in the sample documents are fictional. Files are sent to Google&apos;s Gemini
+        API to be read. On the free tier Google may use them to improve its models, so don&apos;t
+        upload real or confidential documents. This demo stores nothing: no files and no extracted
+        data are saved on its server, and your corrections stay in your browser until you close the
+        page.
       </footer>
     </main>
   );
