@@ -31,7 +31,9 @@ correct any field and download an Excel file. The five samples are from fictiona
 - **Side-by-side review:** the document on the left, every field editable on the right. The checks run
   again as you type, and each document shows "All checks passed" or "2 issues to review".
 - **Exports** one document or all of them to Excel (.xlsx, one sheet for invoices and one for line items)
-  or CSV, with your corrections, or copies them as JSON for developers.
+  or CSV, with your corrections, or copies them as JSON for developers. The CSV follows your number
+  format (semicolons and decimal commas in France or Germany, for example), so it opens in Excel with
+  one value per column.
 - **Never invents a value:** a field that isn't on the document stays empty, so a person checks it.
 - **Built for a public demo:** per-visitor rate limits, a friendly message when the daily AI quota is used
   up, and nothing is stored: files are processed in memory and corrections stay in the browser.
