@@ -589,6 +589,8 @@ const arabic: GeneratedDocument = (() => {
       subtotal,
       taxRates: [15],
       taxAmount,
+      zeroRateBase: null,
+      otherCharges: null,
       total,
     },
     expectedIssues: [],

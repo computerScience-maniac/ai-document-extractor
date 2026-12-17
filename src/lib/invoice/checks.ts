@@ -42,9 +42,27 @@ export interface Issue {
    * for warnings, which may be right on an unusual document.
    */
   severity?: "error";
+  /**
+   * A correction offered as a button ("Use 3,422.50 (sum of the lines)"), set
+   * only when exactly one value is clearly wrong. Never applied automatically.
+   */
+  fix?: Fix;
+}
+
+/** One value to put in one field, and where it comes from. */
+export interface Fix {
+  field: "subtotal" | "taxAmount" | "total";
+  value: number;
+  /** Where the value comes from, e.g. "sum of the lines". */
+  source: string;
 }
 
 export function runChecks(invoice: Invoice): Issue[] {
+  return withFixes(invoice, findIssues(invoice));
+}
+
+/** Every check, without suggested fixes. */
+function findIssues(invoice: Invoice): Issue[] {
   return [
     ...checkRequiredFields(invoice),
     ...checkDates(invoice),
@@ -133,18 +151,16 @@ export function checkLineMath(invoice: Invoice): Issue[] {
 
 /**
  * The line totals add up to:
- * - the total, when the line prices already include tax (typical of
- *   European receipts);
+ * - the total (with any other charges), when the line prices already include
+ *   tax (typical of European receipts): the tax is "of which", not added;
  * - otherwise the subtotal;
- * - and without a subtotal, the total minus the tax amount (if any), so a
- *   receipt with only lines and a total is still checked.
+ * - and without a subtotal, the total minus the tax amount (if any) and the
+ *   other charges, so a receipt with only lines and a total is still checked.
  */
 export function checkLinesSum(invoice: Invoice): Issue[] {
-  const { lineItems, subtotal, taxAmount, total, pricesIncludeTax } = invoice;
-  if (lineItems.length === 0) return [];
-  // If a line has no total we cannot know the real sum, so we don't guess.
-  if (lineItems.some((line) => line.lineTotal === null)) return [];
-  const sum = lineItems.reduce((acc, line) => acc + (line.lineTotal ?? 0), 0);
+  const { subtotal, taxAmount, total, pricesIncludeTax } = invoice;
+  const sum = linesSum(invoice);
+  if (sum === null) return [];
 
   if (!pricesIncludeTax && subtotal !== null) {
     if (amountsMatch(sum, subtotal)) return [];
@@ -160,33 +176,55 @@ export function checkLinesSum(invoice: Invoice): Issue[] {
   if (total === null) return [];
   // Tax is added on top of the lines only when prices exclude it and it is shown.
   const addsTax = !pricesIncludeTax && taxAmount !== null;
-  const expected = addsTax ? sum + taxAmount : sum;
-  if (amountsMatch(expected, total)) return [];
-
-  return [
-    {
-      check: "lines-sum",
-      field: "total",
-      message: addsTax
-        ? `Line items ${formatAmount(sum)} + tax ${formatAmount(taxAmount)} = ${formatAmount(expected)}, but the total says ${formatAmount(total)}.`
-        : `Line items add up to ${formatAmount(sum)}, but the total says ${formatAmount(total)}.`,
-    },
-  ];
-}
-
-/** Subtotal + tax = total. */
-export function checkTotalMath(invoice: Invoice): Issue[] {
-  const { subtotal, taxAmount, total } = invoice;
-  if (subtotal === null || total === null) return [];
-
-  const expected = subtotal + (taxAmount ?? 0);
+  const terms: Term[] = [["Line items", sum]];
+  if (addsTax) terms.push(["tax", taxAmount]);
+  terms.push(...otherChargesTerm(invoice));
+  const expected = addUp(terms);
   if (amountsMatch(expected, total)) return [];
 
   const message =
-    taxAmount === null
-      ? `Subtotal is ${formatAmount(subtotal)} and no tax is shown, but the total says ${formatAmount(total)}.`
-      : `Subtotal ${formatAmount(subtotal)} + tax ${formatAmount(taxAmount)} = ${formatAmount(expected)}, but the total says ${formatAmount(total)}.`;
+    terms.length === 1
+      ? `Line items add up to ${formatAmount(sum)}, but the total says ${formatAmount(total)}.`
+      : `${sentence(terms)}, but the total says ${formatAmount(total)}.`;
+  return [{ check: "lines-sum", field: "total", message }];
+}
 
+/**
+ * Subtotal + tax + other charges = total.
+ *
+ * When the line prices already include tax, the tax amount is "of which":
+ * the subtotal printed on such a receipt usually includes it too, and adding
+ * it again would be wrong. Some documents still print a subtotal before tax
+ * there, so either reading is accepted; the message shows the first.
+ *
+ * When the lines (with tax and other charges) make the total but the
+ * subtotal is off, only the subtotal is wrong: checkLinesSum already flags
+ * it, so the total is not flagged as well. (With prices that include tax,
+ * checkLinesSum does not compare the subtotal, so this check still does.)
+ */
+export function checkTotalMath(invoice: Invoice): Issue[] {
+  const { subtotal, taxAmount, total, pricesIncludeTax } = invoice;
+  if (subtotal === null || total === null) return [];
+  if (subtotalAloneIsWrong(invoice)) return [];
+
+  const other = otherChargesTerm(invoice);
+  const withoutTax: Term[] = [["Subtotal", subtotal], ...other];
+  const withTax: Term[] = taxAmount === null ? withoutTax : [["Subtotal", subtotal], ["tax", taxAmount], ...other];
+
+  if (pricesIncludeTax) {
+    if (amountsMatch(addUp(withoutTax), total) || amountsMatch(addUp(withTax), total)) return [];
+    const message =
+      withoutTax.length === 1
+        ? `Subtotal is ${formatAmount(subtotal)}, but the total says ${formatAmount(total)}.`
+        : `${sentence(withoutTax)}, but the total says ${formatAmount(total)}.`;
+    return [{ check: "total-math", field: "total", message: message + taxIncludedNote(invoice) }];
+  }
+
+  if (amountsMatch(addUp(withTax), total)) return [];
+  const message =
+    taxAmount === null && other.length === 0
+      ? `Subtotal is ${formatAmount(subtotal)} and no tax is shown, but the total says ${formatAmount(total)}.`
+      : `${sentence(withTax)}, but the total says ${formatAmount(total)}.`;
   return [{ check: "total-math", field: "total", message }];
 }
 
@@ -222,19 +260,25 @@ export function checkTaxRates(invoice: Invoice): Issue[] {
  * same answer on a consistent invoice whether or not prices include tax, and
  * does not depend on which amount was read as the subtotal.
  *
- * A warning only: untaxed items in the total (tips, stamp fees, deposits)
- * make a correct invoice differ. Skipped with several rates (the split is
- * unknown), for a rate already flagged by checkTaxRates, and when another
- * check already flags the total: a wrong total would otherwise be blamed on
- * the tax amount as well.
+ * Other charges (stamp duty, tips, deposits) are usually not taxed, so the
+ * tax is worked out on the total without them; a total with them (a taxed
+ * delivery charge) is accepted too.
+ *
+ * A warning only: untaxed amounts that were not read as other charges make a
+ * correct invoice differ. Skipped with several rates (the split is unknown),
+ * for a rate already flagged by checkTaxRates, and when another check
+ * already flags the total: a wrong total would otherwise be blamed on the
+ * tax amount as well. A 0% rate printed without a base taxes nothing, so it
+ * does not count as a second rate (see effectiveTaxRates).
  *
  * A rate of 0 (tax-exempt) needs no total: it only warns when a tax amount
  * is shown anyway.
  */
 export function checkTaxMath(invoice: Invoice): Issue[] {
-  const { taxRates, taxAmount, total } = invoice;
-  if (taxRates.length !== 1 || taxAmount === null) return [];
-  const [rate] = taxRates;
+  const { taxAmount, total } = invoice;
+  const rates = effectiveTaxRates(invoice);
+  if (rates.length !== 1 || taxAmount === null) return [];
+  const [rate] = rates;
 
   if (rate === 0) {
     if (amountsMatch(taxAmount, 0)) return [];
@@ -244,19 +288,158 @@ export function checkTaxMath(invoice: Invoice): Issue[] {
   if (total === null || rate < 1 || rate > 100) return [];
   if (totalIsFlagged(invoice)) return [];
 
-  const expected = (total * rate) / (100 + rate);
-  if (amountsMatch(expected, taxAmount)) return [];
+  const other = invoice.otherCharges ?? 0;
+  const taxed = total - other;
+  const expected = taxIn(taxed, rate);
+  if (amountsMatch(expected, taxAmount) || amountsMatch(taxIn(total, rate), taxAmount)) return [];
 
+  const base = other === 0 ? `a total of ${formatAmount(total)}` : `${formatAmount(taxed)} (the total without other charges)`;
   return [
     {
       check: "tax-math",
       field: "taxAmount",
-      message: `At ${formatNumber(rate)}%, a total of ${formatAmount(total)} includes ${formatAmount(expected)} of tax, but the tax amount says ${formatAmount(taxAmount)}.`,
+      message: `At ${formatNumber(rate)}%, ${base} includes ${formatAmount(expected)} of tax, but the tax amount says ${formatAmount(taxAmount)}.`,
     },
   ];
 }
 
+/**
+ * The tax rates that tax something. A 0% rate counts as a separate rate only
+ * when it has a base: a receipt that prints "0%  0.00  0.00" in its tax table
+ * next to its real rate still has a single rate, and is checked as such.
+ */
+export function effectiveTaxRates(invoice: Invoice): number[] {
+  const { taxRates, zeroRateBase } = invoice;
+  const zeroHasBase = zeroRateBase !== null && !amountsMatch(zeroRateBase, 0);
+  const others = taxRates.filter((rate) => rate !== 0);
+  if (zeroHasBase || others.length === 0) return taxRates;
+  return others;
+}
+
+// --- Suggested fixes -------------------------------------------------------------
+
+/**
+ * Adds a suggested fix to the issues where exactly one value is clearly
+ * wrong: the other amounts agree with each other and with the corrected
+ * value. Where the cause is ambiguous (a wrong total, or a missing line?)
+ * no fix is offered. A fix is only kept if applying it removes the issue
+ * and raises no new one.
+ */
+/** The button text: "Use 3,422.50 (sum of the lines)". */
+export function fixLabel(fix: Fix): string {
+  return `Use ${formatAmount(fix.value)} (${fix.source})`;
+}
+
+function withFixes(invoice: Invoice, issues: Issue[]): Issue[] {
+  return issues.map((issue) => {
+    const fix = candidateFix(invoice, issue, issues);
+    return fix && fixHelps(invoice, issues, fix) ? { ...issue, fix } : issue;
+  });
+}
+
+function candidateFix(invoice: Invoice, issue: Issue, issues: Issue[]): Fix | null {
+  const { subtotal, taxAmount, total, pricesIncludeTax } = invoice;
+  const sum = linesSum(invoice);
+  const other = invoice.otherCharges ?? 0;
+  const otherText = other === 0 ? "" : " + other charges";
+  const linesOk = !issues.some((i) => i.check === "line-math");
+  const rates = effectiveTaxRates(invoice);
+  const rate = rates.length === 1 && rates[0] > 0 ? rates[0] : null;
+
+  // The subtotal disagrees with lines that are right one by one.
+  if (issue.check === "lines-sum" && issue.field === "subtotal" && sum !== null && linesOk && total !== null) {
+    return { field: "subtotal", value: round(sum), source: "sum of the lines" };
+  }
+
+  // No subtotal: the total disagrees with the lines, and the tax confirms the lines.
+  if (issue.check === "lines-sum" && issue.field === "total" && sum !== null && linesOk) {
+    if (rate === null || taxAmount === null) return null;
+    const value = round(sum + (pricesIncludeTax ? 0 : taxAmount) + other);
+    if (!amountsMatch(taxIn(value - other, rate), taxAmount)) return null;
+    const source = pricesIncludeTax ? "sum of the lines" : "sum of the lines + tax";
+    return { field: "total", value, source: source + otherText };
+  }
+
+  // Subtotal + tax ≠ total, on prices before tax: the lines confirm the
+  // subtotal and the rate tells which of the tax and the total is wrong.
+  if (issue.check === "total-math" && !pricesIncludeTax && subtotal !== null && total !== null) {
+    if (rate === null || sum === null || !amountsMatch(sum, subtotal)) return null;
+    const expectedTax = (subtotal * rate) / 100;
+    if (taxAmount !== null && amountsMatch(taxAmount, expectedTax)) {
+      return { field: "total", value: round(subtotal + taxAmount + other), source: "subtotal + tax" + otherText };
+    }
+    const value = round(total - subtotal - other);
+    if (amountsMatch(value, expectedTax)) {
+      return { field: "taxAmount", value, source: `${formatNumber(rate)}% of the subtotal` };
+    }
+  }
+  return null;
+}
+
+/** True when the fix removes at least one issue and raises none. */
+function fixHelps(invoice: Invoice, issues: Issue[], fix: Fix): boolean {
+  const key = (issue: Issue) => `${issue.check} ${issue.field}`;
+  const before = new Set(issues.map(key));
+  const after = findIssues({ ...invoice, [fix.field]: fix.value }).map(key);
+  return after.length < before.size && after.every((k) => before.has(k));
+}
+
 // --- Helpers -----------------------------------------------------------------
+
+/** A named amount in a sum shown to the reviewer, e.g. ["tax", 1.97]. */
+type Term = [label: string, value: number];
+
+function addUp(terms: Term[]): number {
+  return terms.reduce((acc, [, value]) => acc + value, 0);
+}
+
+/** "Subtotal 11.80 + other charges 0.03 = 11.83" */
+function sentence(terms: Term[]): string {
+  const parts = terms.map(([label, value]) => `${label} ${formatAmount(value)}`);
+  return `${parts.join(" + ")} = ${formatAmount(addUp(terms))}`;
+}
+
+function otherChargesTerm(invoice: Invoice): Term[] {
+  const { otherCharges } = invoice;
+  return otherCharges === null || otherCharges === 0 ? [] : [["other charges", otherCharges]];
+}
+
+/** Said when prices include tax, so the reviewer sees why the tax is not added. */
+function taxIncludedNote(invoice: Invoice): string {
+  return invoice.pricesIncludeTax && invoice.taxAmount !== null
+    ? ` (Prices include tax, so the tax amount ${formatAmount(invoice.taxAmount)} is already in them.)`
+    : "";
+}
+
+/**
+ * True when the subtotal disagrees with the lines (flagged by checkLinesSum)
+ * while the lines, plus tax and other charges, make the total.
+ */
+function subtotalAloneIsWrong(invoice: Invoice): boolean {
+  const { subtotal, taxAmount, total, pricesIncludeTax } = invoice;
+  const sum = linesSum(invoice);
+  if (pricesIncludeTax || sum === null || subtotal === null || total === null) return false;
+  if (amountsMatch(sum, subtotal)) return false;
+  return amountsMatch(sum + (taxAmount ?? 0) + (invoice.otherCharges ?? 0), total);
+}
+
+/** The sum of the line totals, or null without lines or when a line has no total. */
+function linesSum(invoice: Invoice): number | null {
+  const { lineItems } = invoice;
+  if (lineItems.length === 0) return null;
+  // If a line has no total we cannot know the real sum, so we don't guess.
+  if (lineItems.some((line) => line.lineTotal === null)) return null;
+  return lineItems.reduce((acc, line) => acc + (line.lineTotal ?? 0), 0);
+}
+
+/** The tax contained in an amount that includes it. */
+function taxIn(amount: number, rate: number): number {
+  return (amount * rate) / (100 + rate);
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
 
 /** True when "subtotal + tax = total" or "lines add up" already flags the total. */
 function totalIsFlagged(invoice: Invoice): boolean {
@@ -290,7 +473,7 @@ const amountFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
-function formatAmount(value: number): string {
+export function formatAmount(value: number): string {
   return amountFormat.format(value);
 }
 

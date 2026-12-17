@@ -42,9 +42,10 @@ export function buildExport(
  * for several. Each carries its file name and the result of the checks.
  */
 export function toJson(documents: ExportDocument[]): string {
-  const objects = documents.map(({ fileName, invoice }) => {
+  const objects = documents.map(({ name, fileName, invoice }) => {
     const issues = runChecks(invoice);
     return {
+      name,
       fileName,
       ...invoice,
       checks: { passed: issues.length === 0, issues },
@@ -53,11 +54,13 @@ export function toJson(documents: ExportDocument[]): string {
   return JSON.stringify(objects.length === 1 ? objects[0] : objects, null, 2);
 }
 
-/** "F-2026-0412" for one document, "invoices-2026-12-13" for several. */
+/**
+ * The document's name for one document ("Marché-Atlas-2026-12-14"),
+ * "invoices-2026-12-13" for several.
+ */
 function baseName(documents: ExportDocument[], today: Date): string {
   if (documents.length === 1) {
-    const { invoice, fileName } = documents[0];
-    const name = invoice.documentNumber || fileName.replace(/\.[^.]+$/, "");
+    const name = documents[0].name.replace(/\.(pdf|jpe?g|png)$/i, "");
     const safe = name.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "");
     if (safe) return safe;
   }

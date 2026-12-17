@@ -33,7 +33,11 @@ export const invoiceSchema = z.object({
   supplierTaxId: z
     .string()
     .describe("Supplier's VAT number, tax ID or company registration number."),
-  customerName: z.string().describe("Company or person billed, if shown."),
+  customerName: z
+    .string()
+    .describe(
+      "Company or person billed, if shown. Not the cashier or server named on a receipt (e.g. 'TO Malak', 'Served by Jo').",
+    ),
 
   documentNumber: z.string().describe("Invoice or receipt number."),
   issueDate: z.string().describe("Date of issue, formatted YYYY-MM-DD."),
@@ -55,8 +59,27 @@ export const invoiceSchema = z.object({
   /** Tax rates in percent, e.g. [20] or [5.5, 20]. Empty when not shown. */
   taxRates: z
     .array(z.number().nonnegative())
-    .describe("Tax rates in percent as printed, e.g. [20] or [5.5, 20]."),
+    .describe(
+      "Tax rates in percent, e.g. [20] or [5.5, 20]: the numbers printed as percentages (usually with %). Never a base or tax amount.",
+    ),
+  /**
+   * The amount taxed at 0%, when the document prints a 0% rate with its base.
+   * A 0% rate without a base (or with a base of 0) taxes nothing, and the
+   * checks then treat the document as having one rate. Older saved documents
+   * have no value: it defaults to null.
+   */
+  zeroRateBase: amount(
+    "Amount taxed at 0% (its base), when a 0% rate is printed with a base; null otherwise.",
+  ).default(null),
   taxAmount: amount("Total tax amount across all rates; null if not printed."),
+  /**
+   * Charges added to the total outside the lines and the subtotal: stamp duty
+   * (droit de timbre), delivery, tips, deposits. Defaults to null for older
+   * saved documents.
+   */
+  otherCharges: amount(
+    "Sum of charges added to the total that are not line items and not tax: stamp duty (droit de timbre), delivery, tip, deposit. Null if none.",
+  ).default(null),
   total: amount("Amount to pay, tax included."),
 });
 
@@ -79,7 +102,9 @@ export function emptyInvoice(): Invoice {
     pricesIncludeTax: false,
     subtotal: null,
     taxRates: [],
+    zeroRateBase: null,
     taxAmount: null,
+    otherCharges: null,
     total: null,
   };
 }

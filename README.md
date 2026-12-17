@@ -18,20 +18,30 @@ correct any field and download an Excel file. The five samples are from fictiona
 ## What it does
 
 - **Reads invoices and receipts** in PDF, JPG or PNG (up to 4 MB each, several at once): supplier, address,
-  tax ID, customer, number, dates, currency, line items, subtotal, tax rates, tax amount and total.
+  tax ID, customer, number, dates, currency, line items, subtotal, tax rates, tax amount, other charges
+  (stamp duty, delivery, tips, deposits) and total.
   Before uploading, the browser shrinks large photos and saves them as upright JPEGs, so phone camera
   photos (including HEIC on iPhone) fit the limit and upload quickly.
 - **Checks the numbers automatically**, and shows each problem in orange next to the field, with a
   one-line explanation:
   - quantity × unit price = line total, for every line
   - the line items add up to the subtotal (or to the total, when prices include tax)
-  - subtotal + tax = total
+  - subtotal + tax + other charges = total; when prices include tax, the tax is part of them and is
+    not added again
+  - with one tax rate, the tax amount matches it (a 0% rate printed without a base does not count as
+    a second rate)
   - the dates are real dates, and the due date is not before the issue date
   - supplier, date and total are present
 
-  A few cents of difference from rounding is accepted.
+  A few cents of difference from rounding is accepted. When exactly one value is clearly wrong (say the
+  subtotal, while the lines, tax and total agree), a button offers the fix, e.g. "Use 3,422.50 (sum of
+  the lines)". Nothing is changed until you click it.
 - **Side-by-side review:** the document on the left, every field editable on the right. The checks run
-  again as you type, and each document shows "All checks passed" or "2 issues to review".
+  again as you type, and each document shows "All checks passed" or "2 issues to review". A corrected
+  document says "✓ Corrected by you", and "Restore the AI's reading" puts the original values back.
+- **Names documents:** a file name that says nothing (image.jpg, IMG_2041.jpg, a random code) becomes
+  "Supplier – date" once the document is read. Click the name to rename it. The name is used in the
+  list and in every export.
 - **Exports** one document or all of them to Excel (.xlsx, one sheet for invoices and one for line items)
   or CSV, with your corrections, or copies them as JSON for developers. The CSV follows your number
   format (semicolons and decimal commas in France or Germany, for example), so it opens in Excel with
@@ -77,7 +87,7 @@ number and the supplier's own mistakes.
   and still works when the daily quota is used up. Any other file is read by the AI.
 - **Resilience:** busy AI models are retried with backoff, then replaced by fallback models; a model that
   doesn't answer in time is replaced straight away. The page reads at most 2 documents at a time and, when
-  the service is busy, tries again by itself up to 3 times ("Waiting… 2 of 3"). When the daily
+  the service is busy, tries again by itself up to 3 times ("Retrying (try 2 of 3)"). When the daily
   quota is used up, the visitor gets a clear message instead of an error.
 - **Privacy:** files are only held in memory during the request and never saved on the server; no
   database stores documents or extracted data. The visitor's own browser keeps their documents

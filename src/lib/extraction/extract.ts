@@ -25,11 +25,16 @@ const INSTRUCTIONS = `You extract data from invoices and receipts into JSON.
 
 Rules:
 - Copy only what is printed on the document. Never guess, calculate or invent a value.
+- Never compute an amount that is not printed. If the document prints no subtotal, no tax amount, no total or no line total, that field is null, even when it could be worked out from other amounts (e.g. total minus tax, or the sum of the lines).
 - If a field is not on the document, use "" for text and null for numbers.
 - Numbers: plain numbers with a dot for decimals, no currency symbols or thousands separators. "1.234,50" means 1234.50.
 - Dates: YYYY-MM-DD. For numeric dates where day and month could be swapped (05/12/2026, 11/03/2026), decide the order from the supplier's country (address, phone, currency, tax ID) and the document's language: the United States uses month/day/year; the UK, Europe, Latin America, Africa, the Middle East and most of Asia use day/month/year. Use the same order for every date on the document.
 - Currency: the ISO 4217 code. Use the symbol and the supplier's country to choose between currencies that share a symbol ($ in the US is USD, in Canada CAD).
 - Line items: one entry per product or service row, in order. Discounts are lines with a negative total. Do not include subtotal, tax or total rows as line items.
+- Tax rates are percentages, usually printed with a % sign (20%, 5,5 %, TVA 20). In a tax table with rate, base and tax columns, take only the rate column: never put a base or a tax amount (e.g. 9.83) in the rates. List a 0% rate only if it is printed, and put its base in zeroRateBase when one is printed.
+- When the line prices include tax (TTC, incl. VAT), the tax amount printed is the part of the total that is tax; it is not added to the total. Copy the subtotal as printed, whether it includes tax or not.
+- Other charges: stamp duty (droit de timbre, timbre fiscal), delivery, tip or deposit printed outside the line items, among the subtotal, tax and total rows, go in otherCharges (their sum), not in the line items or the tax. A charge printed as a row of the line items (e.g. a "Shipping" row in the item table) stays a line item and is not in otherCharges: never count an amount twice.
+- Customer: only the company or person billed. On restaurant, café and shop tickets, the server's or cashier's name ("TO Malak", "Served by Jo", "Serveur : Ali", "Caissier 3") is not the customer: leave the customer empty.
 - Copy the printed amounts even if they look wrong: the numbers are checked later.
 - If a value is unreadable (blurred, covered, torn, illegible handwriting), leave it empty. Never work it out from other values: an empty field is reviewed by a person, a guessed one may not be.
 - Credit notes and refunds count as invoices. Keep the signs of their amounts as printed.
@@ -166,6 +171,8 @@ export function normalize(invoice: Invoice): Invoice {
   const currency = text(invoice.currency).toUpperCase();
   return {
     ...invoice,
+    // A base at 0% means nothing without a 0% rate.
+    zeroRateBase: invoice.taxRates.includes(0) ? invoice.zeroRateBase : null,
     supplierName: text(invoice.supplierName),
     supplierAddress: text(invoice.supplierAddress),
     supplierTaxId: text(invoice.supplierTaxId),

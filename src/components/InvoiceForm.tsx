@@ -38,7 +38,7 @@ type TextFieldName =
   | "dueDate"
   | "currency";
 
-type AmountFieldName = "subtotal" | "taxAmount" | "total";
+type AmountFieldName = "subtotal" | "zeroRateBase" | "taxAmount" | "otherCharges" | "total";
 
 const formatAmount = (value: number | null) => formatNumberInput(value, 2);
 const formatQuantity = (value: number | null) => formatNumberInput(value);
@@ -77,14 +77,19 @@ export function InvoiceForm({
     );
   };
 
-  const amountField = (field: AmountFieldName, label: string) => (
-    <Field label={label + currency} issues={issuesFor(field)}>
+  const amountField = (field: AmountFieldName, label: string, placeholder?: string) => (
+    <Field
+      label={label + currency}
+      issues={issuesFor(field)}
+      onFix={(fix) => set({ [fix.field]: fix.value })}
+    >
       <ParsedInput
         value={invoice[field]}
         format={formatAmount}
         parse={parseNumberInput}
         onChange={(value) => set({ [field]: value })}
         inputMode="decimal"
+        placeholder={placeholder}
         className={NUMBER_ALIGN}
         warn={issuesFor(field).length > 0}
       />
@@ -142,7 +147,11 @@ export function InvoiceForm({
           issuesFor={issuesFor}
           onChange={(taxRates) => set({ taxRates })}
         />
+        {/* Only asked when a 0% rate is listed: its base decides whether it counts as a rate. */}
+        {(invoice.taxRates.includes(0) || invoice.zeroRateBase !== null) &&
+          amountField("zeroRateBase", "Taxed at 0% (base)")}
         {amountField("taxAmount", "Tax amount")}
+        {amountField("otherCharges", "Other charges", "Stamp duty, delivery, tip…")}
         {amountField("total", "Total")}
       </Section>
     </div>
@@ -173,7 +182,7 @@ function TaxRatesField({
   }));
   const [synced, setSynced] = useState(rates);
 
-  // The rates changed from outside (e.g. "Undo my changes"): show them.
+  // The rates changed from outside (e.g. "Restore the AI's reading"): show them.
   if (!sameValues(rates, synced)) {
     setSynced(rates);
     setState({

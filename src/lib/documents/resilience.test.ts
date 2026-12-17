@@ -167,11 +167,34 @@ describe("documents kept in the browser (B)", () => {
 
   test("saved values in an old or broken format are not trusted: the document is read again", () => {
     const broken = { ...toStoredDetails(entry({ status: "ready", extracted: invoice, invoice }), 0) } as StoredDetails;
-    (broken.invoice as unknown as Record<string, unknown>).total = "twelve";
+    // A copy: the shared invoice must stay valid for the tests after this one.
+    broken.invoice = { ...invoice, total: "twelve" as unknown as number };
     const { documents, toRead } = fromStored([broken], new Map([[broken.id, file]]));
     assert.equal(documents[0].status, "waiting");
     assert.equal(documents[0].invoice, null);
     assert.deepEqual(toRead, [broken.id]);
+  });
+
+  test("documents saved before names and other charges existed stay read, not read again", () => {
+    const old = toStoredDetails(entry({ status: "ready", extracted: invoice, invoice }), 0) as unknown as Record<string, unknown>;
+    delete old.name;
+    for (const key of ["extracted", "invoice"]) {
+      const saved = { ...(old[key] as Record<string, unknown>) };
+      delete saved.otherCharges;
+      delete saved.zeroRateBase;
+      old[key] = saved;
+    }
+    const { documents, toRead } = fromStored([old as unknown as StoredDetails], new Map([[String(old.id), file]]));
+    assert.equal(documents[0].status, "ready");
+    assert.equal(documents[0].name, "");
+    assert.equal(documents[0].invoice?.otherCharges, null);
+    assert.equal(documents[0].invoice?.zeroRateBase, null);
+    assert.deepEqual(toRead, []);
+  });
+
+  test("a renamed document keeps its name", () => {
+    const a = entry({ status: "ready", extracted: invoice, invoice, name: "Groceries" });
+    assert.equal(fromStored([toStoredDetails(a, 0)], new Map([[a.id, file]])).documents[0].name, "Groceries");
   });
 
   test("a document whose file was not saved is left out", () => {

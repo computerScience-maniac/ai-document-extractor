@@ -99,6 +99,8 @@ const stationery: SampleDocument = {
     subtotal: stationerySubtotal,
     taxRates: [20],
     taxAmount: stationeryTax,
+    zeroRateBase: null,
+    otherCharges: null,
     total: round2(stationerySubtotal + stationeryTax),
   },
 };
@@ -147,6 +149,8 @@ const catering: SampleDocument = {
     subtotal: cateringSubtotal,
     taxRates: [10, 20],
     taxAmount: cateringTax,
+    zeroRateBase: null,
+    otherCharges: null,
     total: round2(cateringSubtotal + cateringTax),
   },
 };
@@ -166,7 +170,7 @@ const webTotal = sum(webLines.map((l) => l.lineTotal!));
 
 const webStudio: SampleDocument = {
   id: "web-studio-invoice",
-  expectedIssues: ["lines-sum", "total-math"],
+  expectedIssues: ["lines-sum"],
   file: "web-studio-invoice.pdf",
   layout: "minimal",
   locale: "en-US",
@@ -188,6 +192,8 @@ const webStudio: SampleDocument = {
     subtotal: 3242.5, // the deliberate typo: should be 3,422.50
     taxRates: [],
     taxAmount: null,
+    zeroRateBase: null,
+    otherCharges: null,
     total: webTotal,
   },
 };
@@ -228,6 +234,8 @@ const bakery: SampleDocument = {
     subtotal: bakeryNet,
     taxRates: [5.5],
     taxAmount: round2(bakeryTotal - bakeryNet),
+    zeroRateBase: null,
+    otherCharges: null,
     total: bakeryTotal,
   },
 };
@@ -268,6 +276,8 @@ const hardware: SampleDocument = {
     subtotal: hardwareSubtotal,
     taxRates: [6],
     taxAmount: hardwareTax,
+    zeroRateBase: null,
+    otherCharges: null,
     total: round2(hardwareSubtotal + hardwareTax),
   },
 };

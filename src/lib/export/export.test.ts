@@ -31,8 +31,13 @@ function invoice(overrides: Partial<Invoice> = {}): Invoice {
   };
 }
 
-const catering: ExportDocument = { fileName: "catering-invoice.pdf", invoice: invoice() };
+const catering: ExportDocument = {
+  name: "Maison Fournier Traiteur – 2026-10-28",
+  fileName: "catering-invoice.pdf",
+  invoice: invoice(),
+};
 const withTypo: ExportDocument = {
+  name: "web-studio.pdf",
   fileName: "web-studio.pdf",
   invoice: invoice({ documentNumber: "1043", supplierName: "Copperline Web Studio LLC", total: 500 }),
 };
@@ -59,7 +64,7 @@ describe("tables", () => {
     const table = lineItemsTable([catering, withTypo]);
     assert.equal(table.rows.length, 4);
     assert.deepEqual(table.rows[1].slice(0, 6), [
-      "catering-invoice.pdf",
+      "Maison Fournier Traiteur – 2026-10-28",
       "F-2026-0412",
       "Maison Fournier Traiteur",
       2,
@@ -108,10 +113,57 @@ describe("CSV", () => {
 
   test("text from a document can never run as a formula", () => {
     const evil = invoice({ supplierName: '=HYPERLINK("http://evil.example","Click")' });
-    const csv = toCsv(invoicesTable([{ fileName: "x.pdf", invoice: evil }]));
+    const csv = toCsv(invoicesTable([{ name: "x", fileName: "x.pdf", invoice: evil }]));
     assert.match(csv, /"'=HYPERLINK/);
     // Negative amounts are numbers, not text, and stay as they are.
-    assert.match(toCsv(lineItemsTable([{ fileName: "x.pdf", invoice: invoice({ lineItems: [{ description: "Discount", quantity: 1, unitPrice: -10, lineTotal: -10 }] }) }])), /,-10,-10,/);
+    assert.match(toCsv(lineItemsTable([{ name: "x", fileName: "x.pdf", invoice: invoice({ lineItems: [{ description: "Discount", quantity: 1, unitPrice: -10, lineTotal: -10 }] }) }])), /,-10,-10,/);
+  });
+});
+
+describe("document names and other charges", () => {
+  const stamped: ExportDocument = {
+    name: "Marché Atlas – 2026-12-14",
+    fileName: "IMG_4512.jpg",
+    invoice: invoice({
+      supplierName: "Marché Atlas",
+      lineItems: [{ description: "Lait 1L", quantity: 2, unitPrice: 3.9, lineTotal: 7.8 }],
+      pricesIncludeTax: true,
+      subtotal: 7.8,
+      taxRates: [0, 20],
+      zeroRateBase: 0,
+      taxAmount: 1.3,
+      otherCharges: 0.03,
+      total: 7.83,
+    }),
+  };
+
+  test("the invoices table names each document, keeps its file, and has other charges", () => {
+    const table = invoicesTable([stamped]);
+    const at = (header: string) => table.columns.findIndex((c) => c.header === header);
+    assert.equal(table.rows[0][at("Document")], "Marché Atlas – 2026-12-14");
+    assert.equal(table.rows[0][at("File")], "IMG_4512.jpg");
+    assert.equal(table.rows[0][at("Other charges")], 0.03);
+    assert.equal(table.rows[0][at("Base at 0%")], 0);
+    assert.equal(table.columns[at("Other charges")].type, "amount");
+    assert.equal(table.rows[0][at("Checks")], "All checks passed");
+  });
+
+  test("line items are linked to the document by its name", () => {
+    const table = lineItemsTable([stamped]);
+    assert.equal(table.columns[0].header, "Document");
+    assert.equal(table.rows[0][0], "Marché Atlas – 2026-12-14");
+  });
+
+  test("CSV, Excel and JSON all carry the name and the other charges", () => {
+    const csv = toCsv(invoicesTable([stamped]));
+    assert.match(csv.split("\r\n")[0], /^\uFEFFDocument,File,.*,Other charges,Total,/);
+    assert.match(csv, /Marché Atlas – 2026-12-14,IMG_4512\.jpg,/);
+    const sheet = unzipXlsx(toXlsx([invoicesTable([stamped])]))["xl/worksheets/sheet1.xml"];
+    assert.match(sheet, /Marché Atlas – 2026-12-14/);
+    assert.match(sheet, /<c r="P2" s="3"><v>0.03<\/v><\/c>/); // Other charges
+    const json = JSON.parse(toJson([stamped]));
+    assert.equal(json.name, "Marché Atlas – 2026-12-14");
+    assert.equal(json.otherCharges, 0.03);
   });
 });
 
@@ -127,50 +179,50 @@ describe("Excel", () => {
 
   test("writes amounts as numbers and dates as real dates", () => {
     const sheet = files["xl/worksheets/sheet1.xml"];
-    assert.match(sheet, /<c r="N2" s="3"><v>448.02<\/v><\/c>/); // Total, formatted 1,234.50
-    assert.match(sheet, new RegExp(`<c r="D2" s="2"><v>${excelDate("2026-10-28")}</v></c>`));
-    assert.match(sheet, /<c r="O2" t="b"><v>0<\/v><\/c>/); // prices include tax: FALSE
+    assert.match(sheet, /<c r="Q2" s="3"><v>448.02<\/v><\/c>/); // Total, formatted 1,234.50
+    assert.match(sheet, new RegExp(`<c r="E2" s="2"><v>${excelDate("2026-10-28")}</v></c>`));
+    assert.match(sheet, /<c r="R2" t="b"><v>0<\/v><\/c>/); // prices include tax: FALSE
   });
 
   test("keeps accents and escapes XML", () => {
     const sheet = unzipXlsx(
-      toXlsx([lineItemsTable([{ fileName: "a&b <test>.pdf", invoice: invoice() }])]),
+      toXlsx([lineItemsTable([{ name: "a&b <test>", fileName: "a&b <test>.pdf", invoice: invoice() }])]),
     )["xl/worksheets/sheet1.xml"];
     assert.match(sheet, /Plateau repas « Saison » \(entrée, plat, dessert\)/);
-    assert.match(sheet, /a&amp;b &lt;test&gt;\.pdf/);
+    assert.match(sheet, /a&amp;b &lt;test&gt;/);
   });
 
   test("an invalid date stays as text instead of being dropped", () => {
-    const sheet = unzipXlsx(toXlsx([invoicesTable([{ fileName: "x.pdf", invoice: invoice({ issueDate: "2026-02-30" }) }])]))["xl/worksheets/sheet1.xml"];
-    assert.match(sheet, /<c r="D2" t="inlineStr" s="0"><is><t xml:space="preserve">2026-02-30<\/t>/);
+    const sheet = unzipXlsx(toXlsx([invoicesTable([{ name: "x", fileName: "x.pdf", invoice: invoice({ issueDate: "2026-02-30" }) }])]))["xl/worksheets/sheet1.xml"];
+    assert.match(sheet, /<c r="E2" t="inlineStr" s="0"><is><t xml:space="preserve">2026-02-30<\/t>/);
   });
 
   test("cuts text to Excel's 32,767 characters per cell, which it refuses to open otherwise", () => {
     const long = invoice({ lineItems: [{ description: "x".repeat(40_000), quantity: 1, unitPrice: 1, lineTotal: 1 }] });
-    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ fileName: "x.pdf", invoice: long }])]))["xl/worksheets/sheet1.xml"];
+    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ name: "x", fileName: "x.pdf", invoice: long }])]))["xl/worksheets/sheet1.xml"];
     const cell = /<c r="E2"[^>]*><is><t xml:space="preserve">([^<]*)<\/t>/.exec(sheet)?.[1] ?? "";
     assert.equal(cell.length, 32_767);
     assert.ok(cell.endsWith("…"));
     // The CSV keeps to the same limit per cell.
-    const csvRow = toCsv(lineItemsTable([{ fileName: "x.pdf", invoice: long }])).split("\r\n")[1];
+    const csvRow = toCsv(lineItemsTable([{ name: "x", fileName: "x.pdf", invoice: long }])).split("\r\n")[1];
     assert.equal(csvRow.split(",")[4].length, 32_767);
   });
 
   test("never cuts an emoji or other character in half at the limit", () => {
     const text = "x".repeat(32_765) + "😀😀";
-    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ fileName: "x.pdf", invoice: invoice({ lineItems: [{ description: text, quantity: 1, unitPrice: 1, lineTotal: 1 }] }) }])]))["xl/worksheets/sheet1.xml"];
+    const sheet = unzipXlsx(toXlsx([lineItemsTable([{ name: "x", fileName: "x.pdf", invoice: invoice({ lineItems: [{ description: text, quantity: 1, unitPrice: 1, lineTotal: 1 }] }) }])]))["xl/worksheets/sheet1.xml"];
     assert.doesNotMatch(sheet, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
   });
 
   test("leaves out characters XML forbids, which would make Excel repair the file", () => {
-    const sheet = unzipXlsx(toXlsx([invoicesTable([{ fileName: "x.pdf", invoice: invoice({ supplierName: "A\u0001B￾C\uD800D" }) }])]))["xl/worksheets/sheet1.xml"];
+    const sheet = unzipXlsx(toXlsx([invoicesTable([{ name: "x", fileName: "x.pdf", invoice: invoice({ supplierName: "A\u0001B￾C\uD800D" }) }])]))["xl/worksheets/sheet1.xml"];
     assert.match(sheet, /<t xml:space="preserve">ABCD<\/t>/);
   });
 
   test("a number that is not finite is left empty, and dates before 1900 stay as text", () => {
-    const sheet = unzipXlsx(toXlsx([invoicesTable([{ fileName: "x.pdf", invoice: invoice({ total: Infinity, subtotal: NaN, issueDate: "1899-12-31" }) }])]))["xl/worksheets/sheet1.xml"];
+    const sheet = unzipXlsx(toXlsx([invoicesTable([{ name: "x", fileName: "x.pdf", invoice: invoice({ total: Infinity, subtotal: NaN, issueDate: "1899-12-31" }) }])]))["xl/worksheets/sheet1.xml"];
     assert.doesNotMatch(sheet, /<v>(Infinity|NaN)<\/v>/);
-    assert.match(sheet, /<c r="D2" t="inlineStr" s="0"><is><t xml:space="preserve">1899-12-31<\/t>/);
+    assert.match(sheet, /<c r="E2" t="inlineStr" s="0"><is><t xml:space="preserve">1899-12-31<\/t>/);
   });
 
   test("counts dates and columns like Excel", () => {
@@ -183,9 +235,11 @@ describe("Excel", () => {
 describe("files", () => {
   const today = new Date("2026-12-13T10:00:00Z");
 
-  test("names a single document after its number", () => {
-    assert.equal(buildExport([catering], "xlsx", { today }).name, "F-2026-0412.xlsx");
-    assert.equal(buildExport([catering], "csv-lines", { today }).name, "F-2026-0412-line-items.csv");
+  test("names a single document after its name in the app", () => {
+    assert.equal(buildExport([catering], "xlsx", { today }).name, "Maison-Fournier-Traiteur-2026-10-28.xlsx");
+    assert.equal(buildExport([catering], "csv-lines", { today }).name, "Maison-Fournier-Traiteur-2026-10-28-line-items.csv");
+    // A name that is still the file name loses its extension.
+    assert.equal(buildExport([withTypo], "xlsx", { today }).name, "web-studio.xlsx");
   });
 
   test("names several documents after the day", () => {
@@ -194,7 +248,9 @@ describe("files", () => {
 
   test("JSON: one object for one document, a list for several, with the checks", () => {
     const one = JSON.parse(toJson([catering]));
+    assert.equal(one.name, "Maison Fournier Traiteur – 2026-10-28");
     assert.equal(one.fileName, "catering-invoice.pdf");
+    assert.equal(one.otherCharges, null);
     assert.equal(one.checks.passed, true);
     const many = JSON.parse(toJson([catering, withTypo]));
     assert.equal(many.length, 2);

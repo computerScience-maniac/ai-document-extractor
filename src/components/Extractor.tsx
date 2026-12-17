@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
 import { fileFingerprint } from "@/lib/documents/fingerprint";
+import { documentNames } from "@/lib/documents/names";
 import { prepareForUpload } from "@/lib/documents/prepare";
 import { clearDocuments, loadDocuments, saveChanges } from "@/lib/documents/storage";
 import { TaskQueue } from "@/lib/documents/queue";
@@ -275,9 +276,14 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
   }
 
   const selected = state.documents.find((doc) => doc.id === state.selectedId);
+  /** Every document's name, as shown and exported (unique in the list). */
+  const names = documentNames(state.documents);
+  const nameOf = (doc: DocumentEntry) => names.get(doc.id) ?? doc.fileName;
   /** Documents that were read, with their current (corrected) values. */
   const ready = state.documents.flatMap((doc) =>
-    doc.status === "ready" && doc.invoice ? [{ fileName: doc.fileName, invoice: doc.invoice }] : [],
+    doc.status === "ready" && doc.invoice
+      ? [{ name: nameOf(doc), fileName: doc.fileName, invoice: doc.invoice }]
+      : [],
   );
 
   return (
@@ -324,6 +330,7 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
           )}
           <DocumentList
             documents={state.documents}
+            names={names}
             selectedId={state.selectedId}
             onSelect={(id) => dispatch({ type: "selected", id })}
             onRemove={remove}
@@ -336,6 +343,8 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
           // A fresh panel per document, so no typed text carries over.
           key={selected.id}
           doc={selected}
+          name={nameOf(selected)}
+          onRename={(name) => dispatch({ type: "renamed", id: selected.id, name })}
           onChange={(invoice) => dispatch({ type: "edited", id: selected.id, invoice })}
           onRevert={() => dispatch({ type: "reverted", id: selected.id })}
           onRetry={() => retry(selected)}

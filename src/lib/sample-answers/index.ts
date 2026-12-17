@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { z } from "zod";
 
 import { invoiceSchema, type Invoice } from "@/lib/invoice/schema";
 
@@ -18,7 +19,7 @@ import stored from "./answers.json";
 export interface StoredAnswer {
   /** SHA-256 of the sample file, as hex. */
   sha256: string;
-  invoice: Invoice;
+  invoice: z.input<typeof invoiceSchema>;
 }
 
 /** Sample id => stored answer. Validated when first used. */

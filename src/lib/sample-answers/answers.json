@@ -90,7 +90,9 @@
       "taxRates": [
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 106.83,
+      "otherCharges": null,
       "total": 640.96
     }
   },
@@ -144,7 +146,9 @@
         10,
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 75.34,
+      "otherCharges": null,
       "total": 682.14
     }
   },
@@ -189,7 +193,9 @@
       "pricesIncludeTax": false,
       "subtotal": 3242.5,
       "taxRates": [],
+      "zeroRateBase": null,
       "taxAmount": null,
+      "otherCharges": null,
       "total": 3422.5
     }
   },
@@ -242,7 +248,9 @@
       "taxRates": [
         5.5
       ],
+      "zeroRateBase": null,
       "taxAmount": 0.83,
+      "otherCharges": null,
       "total": 15.85
     }
   },
@@ -295,7 +303,9 @@
       "taxRates": [
         6
       ],
+      "zeroRateBase": null,
       "taxAmount": 3.14,
+      "otherCharges": null,
       "total": 55.46
     }
   }

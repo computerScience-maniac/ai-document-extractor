@@ -134,7 +134,9 @@ export function fromStored(
       status = "waiting";
       toRead.push(saved.id);
     }
-    documents.push({ ...rest, file, status, extracted, invoice, error: status === "failed" ? rest.error : "", retry: null });
+    // Documents saved before names existed have none: they get the automatic one.
+    const name = typeof rest.name === "string" ? rest.name : "";
+    documents.push({ ...rest, name, file, status, extracted, invoice, error: status === "failed" ? rest.error : "", retry: null });
   }
   return { documents, toRead };
 }

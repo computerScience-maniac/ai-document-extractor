@@ -103,6 +103,8 @@ export function invoice(spec: InvoiceSpec): GeneratedDocument {
     subtotal,
     taxRates: spec.taxes.map((t) => t.rate),
     taxAmount,
+    zeroRateBase: null,
+    otherCharges: null,
     total,
   };
 
@@ -202,6 +204,8 @@ export function receipt(spec: ReceiptSpec): GeneratedDocument {
     subtotal,
     taxRates: [rate],
     taxAmount,
+    zeroRateBase: null,
+    otherCharges: null,
     total,
   };
 

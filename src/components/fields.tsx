@@ -9,7 +9,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 
-import type { Issue } from "@/lib/invoice/checks";
+import { fixLabel, type Fix, type Issue } from "@/lib/invoice/checks";
 
 /** Small form building blocks shared by the review screen. */
 
@@ -30,11 +30,14 @@ export function inputClass(state: { warn?: boolean; invalid?: boolean } = {}, ex
 export function Field({
   label,
   issues = [],
+  onFix,
   className = "",
   children,
 }: {
   label: string;
   issues?: Issue[];
+  /** Applies a suggested fix; without it, no fix button is shown. */
+  onFix?: (fix: Fix) => void;
   className?: string;
   children: ReactNode;
 }) {
@@ -42,23 +45,41 @@ export function Field({
     <label className={`flex flex-col gap-1 ${className}`}>
       <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">{label}</span>
       {children}
-      <IssueNotes issues={issues} />
+      <IssueNotes issues={issues} onFix={onFix} />
     </label>
   );
 }
 
-/** The one-line explanations of failed checks: orange warnings, red errors. */
-export function IssueNotes({ issues }: { issues: Issue[] }) {
+/**
+ * The one-line explanations of failed checks: orange warnings, red errors.
+ * An issue with one obvious fix gets a button for it ("Use 3,422.50 (sum of
+ * the lines)"); nothing changes until the reviewer clicks it.
+ */
+export function IssueNotes({ issues, onFix }: { issues: Issue[]; onFix?: (fix: Fix) => void }) {
   if (issues.length === 0) return null;
   return (
     <ul className="flex flex-col gap-0.5">
       {issues.map((issue) => (
         <li
           key={issue.check + issue.message}
-          className={`flex gap-1.5 text-xs ${issue.severity === "error" ? "text-red-700" : "text-orange-700"}`}
+          className={`flex flex-col items-start gap-1 text-xs ${issue.severity === "error" ? "text-red-700" : "text-orange-700"}`}
         >
-          <span aria-hidden>{issue.severity === "error" ? "✕" : "⚠"}</span>
-          <span>{issue.message}</span>
+          <span className="flex gap-1.5">
+            <span aria-hidden>{issue.severity === "error" ? "✕" : "⚠"}</span>
+            <span>{issue.message}</span>
+          </span>
+          {issue.fix && onFix && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.preventDefault(); // inside a <label>: don't also focus its box
+                onFix(issue.fix!);
+              }}
+              className="ml-4 rounded-md border border-current/40 bg-white px-2 py-0.5 font-medium hover:bg-orange-50"
+            >
+              {fixLabel(issue.fix)}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -171,7 +192,7 @@ export function ParsedInput<T>({
   const [draft, setDraft] = useState(formatted);
   const [synced, setSynced] = useState(formatted);
 
-  // The value changed from outside (e.g. "Undo my changes"): show it.
+  // The value changed from outside (e.g. "Restore the AI's reading"): show it.
   if (formatted !== synced) {
     setSynced(formatted);
     setDraft(formatted);

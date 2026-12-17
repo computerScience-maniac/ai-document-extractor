@@ -105,7 +105,7 @@ export function formatTaxRates(rates: number[]): string {
 /**
  * True when two invoices hold the same values: numbers compare as numbers
  * (19.5 and 19.50 are equal) and text ignores spaces at either end.
- * Used to show "Undo my changes" only when something really changed.
+ * Used to show "Restore the AI's reading" only when something really changed.
  */
 export function sameValues(a: unknown, b: unknown): boolean {
   if (typeof a === "string" && typeof b === "string") return a.trim() === b.trim();

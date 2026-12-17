@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { runChecks, summarize } from "@/lib/invoice/checks";
+import { retryLabel } from "@/lib/documents/labels";
 import type { DocumentEntry } from "@/lib/documents/state";
 
 /** One short status: waiting, reading, failed, or the result of the checks. */
@@ -10,7 +11,7 @@ export function StatusBadge({ doc }: { doc: DocumentEntry }) {
       return (
         <Badge tone="neutral">
           <span title="The AI is busy: trying again automatically">
-            Waiting… {doc.retry.attempt} of {doc.retry.of}
+            {retryLabel(doc.retry)}
           </span>
         </Badge>
       );

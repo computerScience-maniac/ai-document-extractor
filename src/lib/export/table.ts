@@ -4,11 +4,13 @@ import type { Invoice } from "@/lib/invoice/schema";
 
 /**
  * The exported data as plain tables, shared by the CSV and Excel writers:
- * one table of documents, one of line items, linked by file and number.
+ * one table of documents, one of line items, linked by document name.
  */
 
 /** A reviewed document as it is exported, with the reviewer's corrections. */
 export interface ExportDocument {
+  /** The name shown in the app (unique among the exported documents). */
+  name: string;
   fileName: string;
   invoice: Invoice;
 }
@@ -47,6 +49,7 @@ export function invoicesTable(documents: ExportDocument[]): Table {
   return {
     name: "Invoices",
     columns: [
+      column("Document"),
       column("File"),
       column("Type"),
       column("Number"),
@@ -59,16 +62,19 @@ export function invoicesTable(documents: ExportDocument[]): Table {
       column("Currency"),
       column("Subtotal", "amount"),
       column("Tax rates (%)"),
+      column("Base at 0%", "amount"),
       column("Tax amount", "amount"),
+      column("Other charges", "amount"),
       column("Total", "amount"),
       column("Prices include tax", "boolean"),
       column("Line items", "number"),
       column("Checks"),
       column("Issues"),
     ],
-    rows: documents.map(({ fileName, invoice }) => {
+    rows: documents.map(({ name, fileName, invoice }) => {
       const issues = runChecks(invoice);
       return [
+        name,
         fileName,
         invoice.documentType,
         invoice.documentNumber,
@@ -81,7 +87,9 @@ export function invoicesTable(documents: ExportDocument[]): Table {
         invoice.currency,
         invoice.subtotal,
         formatTaxRates(invoice.taxRates),
+        invoice.zeroRateBase,
         invoice.taxAmount,
+        invoice.otherCharges,
         invoice.total,
         invoice.pricesIncludeTax,
         invoice.lineItems.length,
@@ -96,7 +104,7 @@ export function lineItemsTable(documents: ExportDocument[]): Table {
   return {
     name: "Line items",
     columns: [
-      column("File"),
+      column("Document"),
       column("Number"),
       column("Supplier"),
       column("Line", "number"),
@@ -106,9 +114,9 @@ export function lineItemsTable(documents: ExportDocument[]): Table {
       column("Line total", "amount"),
       column("Currency"),
     ],
-    rows: documents.flatMap(({ fileName, invoice }) =>
+    rows: documents.flatMap(({ name, invoice }) =>
       invoice.lineItems.map((line, index) => [
-        fileName,
+        name,
         invoice.documentNumber,
         invoice.supplierName,
         index + 1,

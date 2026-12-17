@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isValidDate, runChecks, summarize, type CheckId, type Issue } from "./checks";
+import { effectiveTaxRates, fixLabel, isValidDate, runChecks, summarize, type CheckId, type Issue } from "./checks";
 import { emptyInvoice, invoiceSchema, type Invoice } from "./schema";
 
 /** A correct invoice; each test changes one thing. */
@@ -198,6 +198,8 @@ describe("without a subtotal, the lines are checked against the total", () => {
         check: "lines-sum",
         field: "total",
         message: "Line items 11.00 + tax 1.10 = 12.10, but the total says 11.00.",
+        // 10% of the lines is the tax shown: the lines and tax agree, the total is off.
+        fix: { field: "total", value: 12.1, source: "sum of the lines + tax" },
       },
     ]);
   });
@@ -587,5 +589,235 @@ describe("schema", () => {
       invoiceSchema.safeParse({ ...validInvoice(), taxRates: [-5] }).success,
       false,
     );
+  });
+});
+
+// --- Tax included, other charges, 0% rates, suggested fixes ----------------------
+
+/**
+ * A fictional supermarket receipt like the one found in live testing: prices
+ * include 20% tax, a 0.03 stamp duty is added, and the tax table also prints
+ * an empty 0% row. Lines 11.80, of which tax 1.97; total 11.83.
+ */
+function stampDutyReceipt(changes: Partial<Invoice> = {}): Invoice {
+  return {
+    ...emptyInvoice(),
+    documentType: "receipt",
+    supplierName: "Marché Atlas",
+    issueDate: "2026-12-14",
+    currency: "MAD",
+    lineItems: [
+      { description: "Lait 1L", quantity: 2, unitPrice: 3.9, lineTotal: 7.8 },
+      { description: "Pain complet", quantity: 1, unitPrice: 4, lineTotal: 4 },
+    ],
+    pricesIncludeTax: true,
+    subtotal: 11.8,
+    taxRates: [20],
+    taxAmount: 1.97,
+    otherCharges: 0.03,
+    total: 11.83,
+    ...changes,
+  };
+}
+
+describe("prices include tax: the tax amount is 'of which', never added", () => {
+  test("the stamp-duty receipt passes every check", () => {
+    assert.deepEqual(runChecks(stampDutyReceipt()), []);
+  });
+
+  test("does not add the tax to the subtotal (the 11.80 + 1.97 = 13.77 bug)", () => {
+    const issues = runChecks(stampDutyReceipt());
+    assert.ok(!issues.some((issue) => issue.message.includes("13.77")));
+  });
+
+  test("a subtotal printed before tax is accepted too", () => {
+    assert.deepEqual(runChecks(stampDutyReceipt({ subtotal: 9.83 })), []);
+  });
+
+  test("a wrong total is shown without adding the tax, and says why", () => {
+    const issues = runChecks(stampDutyReceipt({ total: 15, lineItems: [] }));
+    assert.deepEqual(issues.map((i) => [i.check, i.field]), [["total-math", "total"]]);
+    assert.equal(
+      issues[0].message,
+      "Subtotal 11.80 + other charges 0.03 = 11.83, but the total says 15.00. (Prices include tax, so the tax amount 1.97 is already in them.)",
+    );
+  });
+
+  test("with the box unchecked, the tax is added as before", () => {
+    const issues = runChecks(stampDutyReceipt({ pricesIncludeTax: false, lineItems: [] }));
+    assert.deepEqual(issues.map((i) => [i.check, i.field]), [["total-math", "total"]]);
+    assert.match(issues[0].message, /^Subtotal 11\.80 \+ tax 1\.97 \+ other charges 0\.03 = 13\.80/);
+  });
+});
+
+describe("other charges (stamp duty, delivery, tips, deposits)", () => {
+  /** Fictional: tax-included lines of 54.50, a 0.25 stamp duty, total 54.75. */
+  const bigger = (changes: Partial<Invoice> = {}) =>
+    stampDutyReceipt({
+      lineItems: [{ description: "Courses", quantity: 1, unitPrice: 54.5, lineTotal: 54.5 }],
+      subtotal: null,
+      taxAmount: 9.08,
+      otherCharges: 0.25,
+      total: 54.75,
+      ...changes,
+    });
+
+  test("are part of lines + other charges = total", () => {
+    assert.deepEqual(runChecks(bigger()), []);
+    const missing = runChecks(bigger({ otherCharges: null }));
+    assert.deepEqual(missing.map((i) => [i.check, i.field]), [["lines-sum", "total"]]);
+    assert.equal(missing[0].message, "Line items add up to 54.50, but the total says 54.75.");
+  });
+
+  test("are part of subtotal + tax + other charges = total", () => {
+    const invoice = { ...validInvoice(), otherCharges: 5, total: 197 };
+    assert.deepEqual(runChecks(invoice), []);
+    const issues = runChecks({ ...invoice, total: 192 });
+    assert.equal(issues[0].message, "Subtotal 160.00 + tax 32.00 + other charges 5.00 = 197.00, but the total says 192.00.");
+  });
+
+  test("are left out of the taxed amount", () => {
+    // 20% contained in 54.50 is 9.08; in 54.75 it would be 9.13.
+    assert.deepEqual(runChecks(bigger()), []);
+    const issues = runChecks(bigger({ taxAmount: 8 }));
+    assert.deepEqual(issues.map((i) => i.check), ["tax-math"]);
+    assert.match(issues[0].message, /54\.50 \(the total without other charges\) includes 9\.08 of tax/);
+  });
+
+  test("a taxed charge (delivery) still passes", () => {
+    // 20% contained in the whole 120 total, delivery included.
+    const invoice = { ...validInvoice(), lineItems: [], subtotal: 95, taxAmount: 20, otherCharges: 5, total: 120 };
+    assert.deepEqual(runChecks(invoice), []);
+  });
+});
+
+describe("a 0% rate counts as a separate rate only with a tax base", () => {
+  test("the misread rate 9.83 next to an empty 0% row is caught", () => {
+    const misread = stampDutyReceipt({ taxRates: [0, 9.83] });
+    const issues = runChecks(misread);
+    assert.deepEqual(issues.map((i) => i.check), ["tax-math"]);
+    assert.match(issues[0].message, /^At 9\.83%/);
+  });
+
+  test("a 0% rate with a base of 0 is ignored too", () => {
+    assert.deepEqual(checkIds(stampDutyReceipt({ taxRates: [0, 9.83], zeroRateBase: 0 })), ["tax-math"]);
+    assert.deepEqual(checkIds(stampDutyReceipt({ taxRates: [20, 0], zeroRateBase: 0 })), []);
+  });
+
+  test("a 0% rate with a base is a second rate: the split is unknown, no tax check", () => {
+    assert.deepEqual(checkIds(stampDutyReceipt({ taxRates: [0, 9.83], zeroRateBase: 3.5 })), []);
+  });
+
+  test("a document taxed only at 0% keeps its 0% check", () => {
+    const exempt = { ...validInvoice(), taxRates: [0], taxAmount: 0, total: 160 };
+    assert.deepEqual(runChecks(exempt), []);
+    assert.deepEqual(checkIds({ ...exempt, taxAmount: 5, total: 165 }), ["tax-math"]);
+  });
+
+  test("effectiveTaxRates", () => {
+    assert.deepEqual(effectiveTaxRates(stampDutyReceipt({ taxRates: [0, 20] })), [20]);
+    assert.deepEqual(effectiveTaxRates(stampDutyReceipt({ taxRates: [0, 20], zeroRateBase: 4 })), [0, 20]);
+    assert.deepEqual(effectiveTaxRates(stampDutyReceipt({ taxRates: [0] })), [0]);
+    assert.deepEqual(effectiveTaxRates(stampDutyReceipt({ taxRates: [5.5, 20] })), [5.5, 20]);
+  });
+});
+
+describe("suggested fixes: only when exactly one value is clearly wrong", () => {
+  const fixes = (invoice: Invoice) =>
+    runChecks(invoice).flatMap((issue) => (issue.fix ? [[issue.check, issue.fix] as const] : []));
+
+  test("subtotal ≠ sum of the lines, and the lines + tax make the total: use the sum", () => {
+    const issues = runChecks({ ...validInvoice(), subtotal: 150 });
+    const subtotalIssue = issues.find((i) => i.check === "lines-sum")!;
+    assert.deepEqual(subtotalIssue.fix, { field: "subtotal", value: 160, source: "sum of the lines" });
+    assert.equal(fixLabel(subtotalIssue.fix!), "Use 160.00 (sum of the lines)");
+    // One button only: the total check, also failing, offers nothing.
+    assert.equal(issues.filter((i) => i.fix).length, 1);
+  });
+
+  test("the button reads with thousands separators", () => {
+    assert.equal(fixLabel({ field: "subtotal", value: 3422.5, source: "sum of the lines" }), "Use 3,422.50 (sum of the lines)");
+  });
+
+  test("no fix when subtotal + tax = total agree: a line may be missing", () => {
+    assert.deepEqual(fixes({ ...validInvoice(), subtotal: 170, taxAmount: 34, total: 204 }), []);
+  });
+
+  test("no fix while a line has its own mistake", () => {
+    const invoice = validInvoice();
+    invoice.lineItems[0].lineTotal = 64; // 4 × 18.50 is 74
+    assert.deepEqual(fixes({ ...invoice, subtotal: 160 }), []);
+  });
+
+  test("a wrong total, when the lines and the rate confirm subtotal and tax", () => {
+    assert.deepEqual(fixes({ ...validInvoice(), total: 200 }), [
+      ["total-math", { field: "total", value: 192, source: "subtotal + tax" }],
+    ]);
+  });
+
+  test("a wrong tax amount, when the total and the rate confirm it", () => {
+    assert.deepEqual(fixes({ ...validInvoice(), taxAmount: 23 }), [
+      ["total-math", { field: "taxAmount", value: 32, source: "20% of the subtotal" }],
+    ]);
+  });
+
+  test("no fix without a rate to tell the tax from the total", () => {
+    assert.deepEqual(fixes({ ...validInvoice(), taxRates: [], total: 200 }), []);
+  });
+
+  test("no fix for the misread rate: rate or tax amount, it can't tell", () => {
+    assert.deepEqual(fixes(stampDutyReceipt({ taxRates: [0, 9.83] })), []);
+  });
+
+  test("a receipt without subtotal: the total is fixed only when the tax confirms the lines", () => {
+    const lines = stampDutyReceipt({ subtotal: null, otherCharges: null, total: 12.5 });
+    // 20% contained in 11.80 is 1.97: the lines are right, the total is not.
+    assert.deepEqual(fixes(lines), [["lines-sum", { field: "total", value: 11.8, source: "sum of the lines" }]]);
+    // The tax agrees with the printed total instead: a line may be missing.
+    assert.deepEqual(fixes({ ...lines, taxAmount: 2.08 }), []);
+  });
+
+  test("a fix is never applied by itself", () => {
+    const invoice = { ...validInvoice(), subtotal: 150 };
+    runChecks(invoice);
+    assert.equal(invoice.subtotal, 150);
+  });
+});
+
+describe("only the subtotal is flagged when the lines and the total agree", () => {
+  /** Like the web studio sample: lines 3,422.50, subtotal misprinted 3,242.50, total right. */
+  function webStudio(changes: Partial<Invoice> = {}): Invoice {
+    return {
+      ...validInvoice(),
+      lineItems: [
+        { description: "Website redesign", quantity: 1, unitPrice: 2800, lineTotal: 2800 },
+        { description: "Hosting, 12 months", quantity: 12, unitPrice: 51.875, lineTotal: 622.5 },
+      ],
+      subtotal: 3242.5,
+      taxRates: [],
+      taxAmount: null,
+      total: 3422.5,
+      ...changes,
+    };
+  }
+
+  test("the subtotal is flagged, the total is not", () => {
+    const issues = runChecks(webStudio());
+    assert.deepEqual(issues.map((i) => [i.check, i.field]), [["lines-sum", "subtotal"]]);
+    assert.equal(fixLabel(issues[0].fix!), "Use 3,422.50 (sum of the lines)");
+  });
+
+  test("also with tax and other charges", () => {
+    const issues = runChecks(webStudio({ taxRates: [10], taxAmount: 342.25, otherCharges: 15, total: 3779.75 }));
+    assert.deepEqual(issues.map((i) => [i.check, i.field]), [["lines-sum", "subtotal"]]);
+  });
+
+  test("when the total disagrees with the lines too, both are flagged", () => {
+    assert.deepEqual(checkIds(webStudio({ total: 3300 })), ["lines-sum", "total-math"]);
+  });
+
+  test("with prices that include tax, a wrong subtotal is still caught on the total", () => {
+    const receipt = webStudio({ pricesIncludeTax: true, taxRates: [20], taxAmount: 570.42 });
+    assert.deepEqual(checkIds(receipt), ["total-math"]);
   });
 });

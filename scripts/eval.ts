@@ -8,7 +8,7 @@
  *   npm run eval -- --only id1,id2     some documents (results are not saved)
  *
  * Writes test-set/results.md (summary) and test-set/results.json (details).
- * Each document is one AI request: a full run uses 18 from the daily quota.
+ * Each document is one AI request: a full run uses 22 from the daily quota.
  */
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -88,7 +88,9 @@ const FIELD_LABELS: Record<Field, string> = {
   pricesIncludeTax: "Prices include tax",
   subtotal: "Subtotal",
   taxRates: "Tax rates",
+  zeroRateBase: "Base at 0%",
   taxAmount: "Tax amount",
+  otherCharges: "Other charges",
   total: "Total",
   lineItems: "All line items exactly right",
 };

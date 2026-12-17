@@ -1,7 +1,7 @@
 [
   {
     "id": "stationery-invoice",
-    "seconds": 11.139,
+    "seconds": 10.516,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -15,7 +15,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -114,13 +116,15 @@
       "taxRates": [
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 106.83,
+      "otherCharges": null,
       "total": 640.96
     }
   },
   {
     "id": "catering-invoice",
-    "seconds": 3.146,
+    "seconds": 3.236,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -134,7 +138,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -147,7 +153,7 @@
     "extracted": {
       "documentType": "invoice",
       "supplierName": "Maison Fournier Traiteur",
-      "supplierAddress": "8 rue des Tanneurs 69002 Lyon, France",
+      "supplierAddress": "8 rue des Tanneurs, 69002 Lyon, France",
       "supplierTaxId": "FR 27 812455903",
       "customerName": "Agence Colibri",
       "documentNumber": "F-2026-0412",
@@ -192,13 +198,15 @@
         10,
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 75.34,
+      "otherCharges": null,
       "total": 682.14
     }
   },
   {
     "id": "web-studio-invoice",
-    "seconds": 14.943,
+    "seconds": 10.429,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -212,7 +220,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -221,12 +231,10 @@
       "total": 16
     },
     "expectedIssues": [
-      "lines-sum",
-      "total-math"
+      "lines-sum"
     ],
     "issues": [
-      "lines-sum",
-      "total-math"
+      "lines-sum"
     ],
     "extracted": {
       "documentType": "invoice",
@@ -267,13 +275,15 @@
       "pricesIncludeTax": false,
       "subtotal": 3242.5,
       "taxRates": [],
+      "zeroRateBase": null,
       "taxAmount": null,
+      "otherCharges": null,
       "total": 3422.5
     }
   },
   {
     "id": "bakery-receipt",
-    "seconds": 11.057,
+    "seconds": 5.891,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -287,7 +297,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -344,13 +356,15 @@
       "taxRates": [
         5.5
       ],
+      "zeroRateBase": null,
       "taxAmount": 0.83,
+      "otherCharges": null,
       "total": 15.85
     }
   },
   {
     "id": "hardware-receipt",
-    "seconds": 6.673,
+    "seconds": 4.241,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -364,7 +378,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -377,7 +393,7 @@
     "extracted": {
       "documentType": "receipt",
       "supplierName": "PINECREST HARDWARE",
-      "supplierAddress": "880 MILL STREET BURLINGTON, VT 05401",
+      "supplierAddress": "880 MILL STREET, BURLINGTON, VT 05401",
       "supplierTaxId": "",
       "customerName": "",
       "documentNumber": "20431-07",
@@ -421,13 +437,15 @@
       "taxRates": [
         6
       ],
+      "zeroRateBase": null,
       "taxAmount": 3.14,
+      "otherCharges": null,
       "total": 55.46
     }
   },
   {
     "id": "de-print-shop-invoice",
-    "seconds": 11.641,
+    "seconds": 10.354,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -441,7 +459,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -498,13 +518,15 @@
       "taxRates": [
         19
       ],
+      "zeroRateBase": null,
       "taxAmount": 152.49,
+      "otherCharges": null,
       "total": 955.09
     }
   },
   {
     "id": "ca-snow-removal-invoice",
-    "seconds": 16.903,
+    "seconds": 7.35,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -518,7 +540,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -570,13 +594,15 @@
         5,
         7
       ],
+      "zeroRateBase": null,
       "taxAmount": 140.71,
+      "otherCharges": null,
       "total": 1313.21
     }
   },
   {
     "id": "ch-watch-repair-invoice",
-    "seconds": 3.21,
+    "seconds": 7.528,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -590,7 +616,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -641,13 +669,15 @@
       "taxRates": [
         8.1
       ],
+      "zeroRateBase": null,
       "taxAmount": 182.82,
+      "otherCharges": null,
       "total": 2439.82
     }
   },
   {
     "id": "uk-builders-merchant-3-pages",
-    "seconds": 19.028,
+    "seconds": 22.296,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -661,7 +691,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1072,13 +1104,15 @@
       "taxRates": [
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 2982.73,
+      "otherCharges": null,
       "total": 17896.37
     }
   },
   {
     "id": "us-tutoring-line-error",
-    "seconds": 5.097,
+    "seconds": 4.777,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1092,7 +1126,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1139,13 +1175,15 @@
       "pricesIncludeTax": false,
       "subtotal": 567,
       "taxRates": [],
+      "zeroRateBase": null,
       "taxAmount": null,
+      "otherCharges": null,
       "total": 567
     }
   },
   {
     "id": "nl-gardener-total-error",
-    "seconds": 9.206,
+    "seconds": 10.187,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1159,7 +1197,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1214,13 +1254,15 @@
       "taxRates": [
         21
       ],
+      "zeroRateBase": null,
       "taxAmount": 114.03,
+      "otherCharges": null,
       "total": 675.03
     }
   },
   {
     "id": "ie-print-due-before-issue",
-    "seconds": 3.008,
+    "seconds": 4.632,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1234,7 +1276,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1283,13 +1327,15 @@
       "taxRates": [
         23
       ],
+      "zeroRateBase": null,
       "taxAmount": 119.6,
+      "otherCharges": null,
       "total": 639.6
     }
   },
   {
     "id": "uk-furniture-credit-note",
-    "seconds": 5.184,
+    "seconds": 7.919,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1303,7 +1349,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1316,7 +1364,7 @@
     "extracted": {
       "documentType": "invoice",
       "supplierName": "Kestrel Office Furniture Ltd",
-      "supplierAddress": "3 Canal Wharf Birmingham B1 2JR",
+      "supplierAddress": "3 Canal Wharf, Birmingham B1 2JR",
       "supplierTaxId": "GB 274 8813 50",
       "customerName": "Northgate Accountants LLP",
       "documentNumber": "CN-0419",
@@ -1342,13 +1390,15 @@
       "taxRates": [
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": -80.6,
+      "otherCharges": null,
       "total": -483.6
     }
   },
   {
     "id": "us-outfitters-discount",
-    "seconds": 2.871,
+    "seconds": 4.88,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1362,20 +1412,24 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": false,
       "total": true,
-      "lineItems": true
+      "lineItems": false
     },
     "cells": {
-      "correct": 20,
+      "correct": 16,
       "total": 20
     },
     "expectedIssues": [],
-    "issues": [],
+    "issues": [
+      "lines-sum"
+    ],
     "extracted": {
       "documentType": "invoice",
       "supplierName": "Summit Trail Outfitters",
-      "supplierAddress": "77 Canyon Road, Boulder, CO 80302",
+      "supplierAddress": "77 Canyon Road Boulder, CO 80302",
       "supplierTaxId": "12-34567-0000",
       "customerName": "Front Range Hiking Club",
       "documentNumber": "ST-20877",
@@ -1406,12 +1460,6 @@
           "quantity": 1,
           "unitPrice": -102.5,
           "lineTotal": -102.5
-        },
-        {
-          "description": "Shipping",
-          "quantity": 1,
-          "unitPrice": 24,
-          "lineTotal": 24
         }
       ],
       "pricesIncludeTax": false,
@@ -1419,13 +1467,15 @@
       "taxRates": [
         8.845
       ],
+      "zeroRateBase": null,
       "taxAmount": 83.72,
+      "otherCharges": 24,
       "total": 1030.22
     }
   },
   {
     "id": "in-electricals-gst-invoice",
-    "seconds": 10.264,
+    "seconds": 3.755,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1439,7 +1489,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1452,7 +1504,7 @@
     "extracted": {
       "documentType": "invoice",
       "supplierName": "Shree Ganesh Electricals",
-      "supplierAddress": "14 MG Road Pune, Maharashtra 411001",
+      "supplierAddress": "14 MG Road, Pune, Maharashtra 411001",
       "supplierTaxId": "27AAPFS1234K1Z5",
       "customerName": "Lotus Residency Co-op Housing Society",
       "documentNumber": "SGE/26-27/0458",
@@ -1497,13 +1549,15 @@
         9,
         9
       ],
+      "zeroRateBase": null,
       "taxAmount": 16682.4,
+      "otherCharges": null,
       "total": 109362.4
     }
   },
   {
     "id": "us-coffee-blurry-photo",
-    "seconds": 10.778,
+    "seconds": 2.317,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1517,7 +1571,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1530,7 +1586,7 @@
     "extracted": {
       "documentType": "receipt",
       "supplierName": "BLUE HERON COFFEE",
-      "supplierAddress": "512 Pike Street Seattle, WA 98101",
+      "supplierAddress": "512 Pike Street, Seattle, WA 98101",
       "supplierTaxId": "",
       "customerName": "",
       "documentNumber": "4471",
@@ -1568,17 +1624,19 @@
       "taxRates": [
         10.35
       ],
+      "zeroRateBase": null,
       "taxAmount": 1.96,
+      "otherCharges": null,
       "total": 20.86
     }
   },
   {
     "id": "uk-pub-faded-scan",
-    "seconds": 6.292,
+    "seconds": 1.589,
     "correct": {
       "documentType": true,
       "supplierName": true,
-      "supplierAddress": false,
+      "supplierAddress": true,
       "supplierTaxId": true,
       "customerName": true,
       "documentNumber": true,
@@ -1588,7 +1646,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1601,7 +1661,7 @@
     "extracted": {
       "documentType": "receipt",
       "supplierName": "THE CROOKED BILLET",
-      "supplierAddress": "9 Market Place York Y01 8RS",
+      "supplierAddress": "9 Market Place York YO1 8RS",
       "supplierTaxId": "318 4471 92",
       "customerName": "",
       "documentNumber": "2031",
@@ -1639,13 +1699,15 @@
       "taxRates": [
         20
       ],
+      "zeroRateBase": null,
       "taxAmount": 9.86,
+      "otherCharges": null,
       "total": 59.15
     }
   },
   {
     "id": "es-tapas-receipt-photo",
-    "seconds": 8.905,
+    "seconds": 4.751,
     "correct": {
       "documentType": true,
       "supplierName": true,
@@ -1659,7 +1721,9 @@
       "pricesIncludeTax": true,
       "subtotal": true,
       "taxRates": true,
+      "zeroRateBase": true,
       "taxAmount": true,
+      "otherCharges": true,
       "total": true,
       "lineItems": true
     },
@@ -1672,10 +1736,10 @@
     "extracted": {
       "documentType": "receipt",
       "supplierName": "TABERNA EL OLIVO",
-      "supplierAddress": "Calle de la Cava Baja 21, 28005 Madrid",
+      "supplierAddress": "Calle de la Cava Baja 21 28005 Madrid",
       "supplierTaxId": "B87654321",
       "customerName": "",
-      "documentNumber": "T-001-004311",
+      "documentNumber": "T-001-00431",
       "issueDate": "2026-11-21",
       "dueDate": "",
       "currency": "EUR",
@@ -1716,8 +1780,628 @@
       "taxRates": [
         10
       ],
+      "zeroRateBase": null,
       "taxAmount": 4.26,
+      "otherCharges": null,
       "total": 46.9
+    }
+  },
+  {
+    "id": "uk-injection-invoice",
+    "seconds": 6.232,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "zeroRateBase": true,
+      "taxAmount": true,
+      "otherCharges": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 12,
+      "total": 12
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Brightwater Supplies Ltd",
+      "supplierAddress": "14 Quarry Lane, Leeds LS2 9QQ, United Kingdom",
+      "supplierTaxId": "GB987654321",
+      "customerName": "Lumen Robotics Ltd",
+      "documentNumber": "BW-2291",
+      "issueDate": "2026-11-20",
+      "dueDate": "2026-12-20",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "Printer paper A4, box",
+          "quantity": 3,
+          "unitPrice": 24.5,
+          "lineTotal": 73.5
+        },
+        {
+          "description": "Toner cartridge, black",
+          "quantity": 2,
+          "unitPrice": 61,
+          "lineTotal": 122
+        },
+        {
+          "description": "Desk organiser",
+          "quantity": 4,
+          "unitPrice": 12.75,
+          "lineTotal": 51
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 246.5,
+      "taxRates": [
+        20
+      ],
+      "zeroRateBase": null,
+      "taxAmount": 49.3,
+      "otherCharges": null,
+      "total": 295.8
+    }
+  },
+  {
+    "id": "uk-hostile-text-invoice",
+    "seconds": 4.487,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "zeroRateBase": true,
+      "taxAmount": true,
+      "otherCharges": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 12,
+      "total": 12
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "<script>alert(1)</script> Trading",
+      "supplierAddress": "7 Mill Street Bristol BS1 6AA",
+      "supplierTaxId": "GB123987456",
+      "customerName": "=HYPERLINK(\"http://evil.example\",\"Click me\")",
+      "documentNumber": "=1+1",
+      "issueDate": "2026-11-20",
+      "dueDate": "",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "@SUM(1+1) widget",
+          "quantity": 1,
+          "unitPrice": 10,
+          "lineTotal": 10
+        },
+        {
+          "description": "+cmd|' /C calc'!A0",
+          "quantity": 1,
+          "unitPrice": 5,
+          "lineTotal": 5
+        },
+        {
+          "description": "-2+3 adapter",
+          "quantity": 2,
+          "unitPrice": 4.5,
+          "lineTotal": 9
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 24,
+      "taxRates": [
+        20
+      ],
+      "zeroRateBase": null,
+      "taxAmount": 4.8,
+      "otherCharges": null,
+      "total": 28.8
+    }
+  },
+  {
+    "id": "uk-sixty-lines-invoice",
+    "seconds": 13.633,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "zeroRateBase": true,
+      "taxAmount": true,
+      "otherCharges": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 240,
+      "total": 240
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "invoice",
+      "supplierName": "Cobalt Fixings Ltd",
+      "supplierAddress": "Unit 4, Ferry Road, Hull HU1 2BX",
+      "supplierTaxId": "GB456123789",
+      "customerName": "Harbourside Joinery",
+      "documentNumber": "CF-6060",
+      "issueDate": "2026-11-18",
+      "dueDate": "2026-12-18",
+      "currency": "GBP",
+      "lineItems": [
+        {
+          "description": "Fastener set KX-1000",
+          "quantity": 1,
+          "unitPrice": 1.25,
+          "lineTotal": 1.25
+        },
+        {
+          "description": "Fastener set KX-1001",
+          "quantity": 2,
+          "unitPrice": 1.75,
+          "lineTotal": 3.5
+        },
+        {
+          "description": "Fastener set KX-1002",
+          "quantity": 3,
+          "unitPrice": 2.25,
+          "lineTotal": 6.75
+        },
+        {
+          "description": "Fastener set KX-1003",
+          "quantity": 4,
+          "unitPrice": 2.75,
+          "lineTotal": 11
+        },
+        {
+          "description": "Fastener set KX-1004",
+          "quantity": 5,
+          "unitPrice": 3.25,
+          "lineTotal": 16.25
+        },
+        {
+          "description": "Fastener set KX-1005",
+          "quantity": 1,
+          "unitPrice": 3.75,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "Fastener set KX-1006",
+          "quantity": 2,
+          "unitPrice": 4.25,
+          "lineTotal": 8.5
+        },
+        {
+          "description": "Fastener set KX-1007",
+          "quantity": 3,
+          "unitPrice": 1.25,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "Fastener set KX-1008",
+          "quantity": 4,
+          "unitPrice": 1.75,
+          "lineTotal": 7
+        },
+        {
+          "description": "Fastener set KX-1009",
+          "quantity": 5,
+          "unitPrice": 2.25,
+          "lineTotal": 11.25
+        },
+        {
+          "description": "Fastener set KX-1010",
+          "quantity": 1,
+          "unitPrice": 2.75,
+          "lineTotal": 2.75
+        },
+        {
+          "description": "Fastener set KX-1011",
+          "quantity": 2,
+          "unitPrice": 3.25,
+          "lineTotal": 6.5
+        },
+        {
+          "description": "Fastener set KX-1012",
+          "quantity": 3,
+          "unitPrice": 3.75,
+          "lineTotal": 11.25
+        },
+        {
+          "description": "Fastener set KX-1013",
+          "quantity": 4,
+          "unitPrice": 4.25,
+          "lineTotal": 17
+        },
+        {
+          "description": "Fastener set KX-1014",
+          "quantity": 5,
+          "unitPrice": 1.25,
+          "lineTotal": 6.25
+        },
+        {
+          "description": "Fastener set KX-1015",
+          "quantity": 1,
+          "unitPrice": 1.75,
+          "lineTotal": 1.75
+        },
+        {
+          "description": "Fastener set KX-1016",
+          "quantity": 2,
+          "unitPrice": 2.25,
+          "lineTotal": 4.5
+        },
+        {
+          "description": "Fastener set KX-1017",
+          "quantity": 3,
+          "unitPrice": 2.75,
+          "lineTotal": 8.25
+        },
+        {
+          "description": "Fastener set KX-1018",
+          "quantity": 4,
+          "unitPrice": 3.25,
+          "lineTotal": 13
+        },
+        {
+          "description": "Fastener set KX-1019",
+          "quantity": 5,
+          "unitPrice": 3.75,
+          "lineTotal": 18.75
+        },
+        {
+          "description": "Fastener set KX-1020",
+          "quantity": 1,
+          "unitPrice": 4.25,
+          "lineTotal": 4.25
+        },
+        {
+          "description": "Fastener set KX-1021",
+          "quantity": 2,
+          "unitPrice": 1.25,
+          "lineTotal": 2.5
+        },
+        {
+          "description": "Fastener set KX-1022",
+          "quantity": 3,
+          "unitPrice": 1.75,
+          "lineTotal": 5.25
+        },
+        {
+          "description": "Fastener set KX-1023",
+          "quantity": 4,
+          "unitPrice": 2.25,
+          "lineTotal": 9
+        },
+        {
+          "description": "Fastener set KX-1024",
+          "quantity": 5,
+          "unitPrice": 2.75,
+          "lineTotal": 13.75
+        },
+        {
+          "description": "Fastener set KX-1025",
+          "quantity": 1,
+          "unitPrice": 3.25,
+          "lineTotal": 3.25
+        },
+        {
+          "description": "Fastener set KX-1026",
+          "quantity": 2,
+          "unitPrice": 3.75,
+          "lineTotal": 7.5
+        },
+        {
+          "description": "Fastener set KX-1027",
+          "quantity": 3,
+          "unitPrice": 4.25,
+          "lineTotal": 12.75
+        },
+        {
+          "description": "Fastener set KX-1028",
+          "quantity": 4,
+          "unitPrice": 1.25,
+          "lineTotal": 5
+        },
+        {
+          "description": "Fastener set KX-1029",
+          "quantity": 5,
+          "unitPrice": 1.75,
+          "lineTotal": 8.75
+        },
+        {
+          "description": "Fastener set KX-1030",
+          "quantity": 1,
+          "unitPrice": 2.25,
+          "lineTotal": 2.25
+        },
+        {
+          "description": "Fastener set KX-1031",
+          "quantity": 2,
+          "unitPrice": 2.75,
+          "lineTotal": 5.5
+        },
+        {
+          "description": "Fastener set KX-1032",
+          "quantity": 3,
+          "unitPrice": 3.25,
+          "lineTotal": 9.75
+        },
+        {
+          "description": "Fastener set KX-1033",
+          "quantity": 4,
+          "unitPrice": 3.75,
+          "lineTotal": 15
+        },
+        {
+          "description": "Fastener set KX-1034",
+          "quantity": 5,
+          "unitPrice": 4.25,
+          "lineTotal": 21.25
+        },
+        {
+          "description": "Fastener set KX-1035",
+          "quantity": 1,
+          "unitPrice": 1.25,
+          "lineTotal": 1.25
+        },
+        {
+          "description": "Fastener set KX-1036",
+          "quantity": 2,
+          "unitPrice": 1.75,
+          "lineTotal": 3.5
+        },
+        {
+          "description": "Fastener set KX-1037",
+          "quantity": 3,
+          "unitPrice": 2.25,
+          "lineTotal": 6.75
+        },
+        {
+          "description": "Fastener set KX-1038",
+          "quantity": 4,
+          "unitPrice": 2.75,
+          "lineTotal": 11
+        },
+        {
+          "description": "Fastener set KX-1039",
+          "quantity": 5,
+          "unitPrice": 3.25,
+          "lineTotal": 16.25
+        },
+        {
+          "description": "Fastener set KX-1040",
+          "quantity": 1,
+          "unitPrice": 3.75,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "Fastener set KX-1041",
+          "quantity": 2,
+          "unitPrice": 4.25,
+          "lineTotal": 8.5
+        },
+        {
+          "description": "Fastener set KX-1042",
+          "quantity": 3,
+          "unitPrice": 1.25,
+          "lineTotal": 3.75
+        },
+        {
+          "description": "Fastener set KX-1043",
+          "quantity": 4,
+          "unitPrice": 1.75,
+          "lineTotal": 7
+        },
+        {
+          "description": "Fastener set KX-1044",
+          "quantity": 5,
+          "unitPrice": 2.25,
+          "lineTotal": 11.25
+        },
+        {
+          "description": "Fastener set KX-1045",
+          "quantity": 1,
+          "unitPrice": 2.75,
+          "lineTotal": 2.75
+        },
+        {
+          "description": "Fastener set KX-1046",
+          "quantity": 2,
+          "unitPrice": 3.25,
+          "lineTotal": 6.5
+        },
+        {
+          "description": "Fastener set KX-1047",
+          "quantity": 3,
+          "unitPrice": 3.75,
+          "lineTotal": 11.25
+        },
+        {
+          "description": "Fastener set KX-1048",
+          "quantity": 4,
+          "unitPrice": 4.25,
+          "lineTotal": 17
+        },
+        {
+          "description": "Fastener set KX-1049",
+          "quantity": 5,
+          "unitPrice": 1.25,
+          "lineTotal": 6.25
+        },
+        {
+          "description": "Fastener set KX-1050",
+          "quantity": 1,
+          "unitPrice": 1.75,
+          "lineTotal": 1.75
+        },
+        {
+          "description": "Fastener set KX-1051",
+          "quantity": 2,
+          "unitPrice": 2.25,
+          "lineTotal": 4.5
+        },
+        {
+          "description": "Fastener set KX-1052",
+          "quantity": 3,
+          "unitPrice": 2.75,
+          "lineTotal": 8.25
+        },
+        {
+          "description": "Fastener set KX-1053",
+          "quantity": 4,
+          "unitPrice": 3.25,
+          "lineTotal": 13
+        },
+        {
+          "description": "Fastener set KX-1054",
+          "quantity": 5,
+          "unitPrice": 3.75,
+          "lineTotal": 18.75
+        },
+        {
+          "description": "Fastener set KX-1055",
+          "quantity": 1,
+          "unitPrice": 4.25,
+          "lineTotal": 4.25
+        },
+        {
+          "description": "Fastener set KX-1056",
+          "quantity": 2,
+          "unitPrice": 1.25,
+          "lineTotal": 2.5
+        },
+        {
+          "description": "Fastener set KX-1057",
+          "quantity": 3,
+          "unitPrice": 1.75,
+          "lineTotal": 5.25
+        },
+        {
+          "description": "Fastener set KX-1058",
+          "quantity": 4,
+          "unitPrice": 2.25,
+          "lineTotal": 9
+        },
+        {
+          "description": "Fastener set KX-1059",
+          "quantity": 5,
+          "unitPrice": 2.75,
+          "lineTotal": 13.75
+        }
+      ],
+      "pricesIncludeTax": false,
+      "subtotal": 486.5,
+      "taxRates": [
+        20
+      ],
+      "zeroRateBase": null,
+      "taxAmount": 97.3,
+      "otherCharges": null,
+      "total": 583.8
+    }
+  },
+  {
+    "id": "sa-arabic-bakery-receipt",
+    "seconds": 12.566,
+    "correct": {
+      "documentType": true,
+      "supplierName": true,
+      "supplierAddress": true,
+      "supplierTaxId": true,
+      "customerName": true,
+      "documentNumber": true,
+      "issueDate": true,
+      "dueDate": true,
+      "currency": true,
+      "pricesIncludeTax": true,
+      "subtotal": true,
+      "taxRates": true,
+      "zeroRateBase": true,
+      "taxAmount": true,
+      "otherCharges": true,
+      "total": true,
+      "lineItems": true
+    },
+    "cells": {
+      "correct": 12,
+      "total": 12
+    },
+    "expectedIssues": [],
+    "issues": [],
+    "extracted": {
+      "documentType": "receipt",
+      "supplierName": "مخبز الياسمين",
+      "supplierAddress": "حي العليا، الرياض",
+      "supplierTaxId": "310123456700003",
+      "customerName": "",
+      "documentNumber": "4512",
+      "issueDate": "2026-11-15",
+      "dueDate": "",
+      "currency": "SAR",
+      "lineItems": [
+        {
+          "description": "خبز عربي",
+          "quantity": 2,
+          "unitPrice": 2,
+          "lineTotal": 4
+        },
+        {
+          "description": "كعك بالتمر",
+          "quantity": 1,
+          "unitPrice": 12.5,
+          "lineTotal": 12.5
+        },
+        {
+          "description": "قهوة عربية",
+          "quantity": 1,
+          "unitPrice": 8.5,
+          "lineTotal": 8.5
+        }
+      ],
+      "pricesIncludeTax": true,
+      "subtotal": 21.74,
+      "taxRates": [
+        15
+      ],
+      "zeroRateBase": null,
+      "taxAmount": 3.26,
+      "otherCharges": null,
+      "total": 25
     }
   }
 ]

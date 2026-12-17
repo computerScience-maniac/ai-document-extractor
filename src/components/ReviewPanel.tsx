@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { runChecks, summarize } from "@/lib/invoice/checks";
 import { sameValues } from "@/lib/invoice/edit";
+import { CORRECTED_LABEL, RESTORE_LABEL, retryLabel } from "@/lib/documents/labels";
 import type { DocumentEntry } from "@/lib/documents/state";
 import type { Invoice } from "@/lib/invoice/schema";
 
@@ -15,18 +16,23 @@ import { PdfPreview } from "./PdfPreview";
 /** The document on the left, its extracted fields on the right. */
 export function ReviewPanel({
   doc,
+  name,
+  onRename,
   onChange,
   onRevert,
   onRetry,
 }: {
   doc: DocumentEntry;
+  /** The document's name as shown everywhere (see documentNames). */
+  name: string;
+  onRename: (name: string) => void;
   onChange: (invoice: Invoice) => void;
   onRevert: () => void;
   onRetry: () => void;
 }) {
   return (
     <section
-      aria-label={`Review of ${doc.fileName}`}
+      aria-label={`Review of ${name}`}
       className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
     >
       <div className="lg:sticky lg:top-4 lg:self-start">
@@ -36,7 +42,7 @@ export function ReviewPanel({
       <div className="flex min-w-0 flex-col gap-4">
         {doc.status === "ready" && doc.invoice ? (
           <>
-            <ReviewHeader doc={doc} invoice={doc.invoice} onRevert={onRevert} />
+            <ReviewHeader doc={doc} name={name} invoice={doc.invoice} onRename={onRename} onRevert={onRevert} />
             <InvoiceForm invoice={doc.invoice} onChange={onChange} />
           </>
         ) : doc.status === "failed" ? (
@@ -59,7 +65,7 @@ export function ReviewPanel({
               doc.status === "processing"
                 ? "Reading the document…"
                 : doc.retry
-                  ? `The AI is busy: trying again by itself (${doc.retry.attempt} of ${doc.retry.of})…`
+                  ? `The AI is busy. ${retryLabel(doc.retry)}…`
                   : "Waiting for its turn…"
             }
           >
@@ -73,11 +79,15 @@ export function ReviewPanel({
 
 function ReviewHeader({
   doc,
+  name,
   invoice,
+  onRename,
   onRevert,
 }: {
   doc: DocumentEntry;
+  name: string;
   invoice: Invoice;
+  onRename: (name: string) => void;
   onRevert: () => void;
 }) {
   const issues = runChecks(invoice);
@@ -89,10 +99,8 @@ function ReviewHeader({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-sm font-semibold text-neutral-900" title={doc.fileName}>
-          {doc.fileName}
-        </h2>
-        <ExportMenu documents={[{ fileName: doc.fileName, invoice }]} />
+        <DocumentTitle name={name} fileName={doc.fileName} renamed={doc.name !== ""} onRename={onRename} />
+        <ExportMenu documents={[{ name, fileName: doc.fileName, invoice }]} />
       </div>
       <div
         className={`flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 ${
@@ -109,16 +117,88 @@ function ReviewHeader({
           </span>
         </div>
         {edited && (
-          <button
-            type="button"
-            onClick={onRevert}
-            className="rounded-md border border-current/30 px-2.5 py-1 text-xs font-medium hover:bg-white/60"
-          >
-            Undo my changes
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium">{CORRECTED_LABEL}</span>
+            <button
+              type="button"
+              onClick={onRevert}
+              className="rounded-md border border-current/30 px-2.5 py-1 text-xs font-medium hover:bg-white/60"
+            >
+              {RESTORE_LABEL}
+            </button>
+          </div>
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The document's name; a click turns it into a box to rename it. Enter or
+ * leaving the box saves, Escape cancels, and an empty name goes back to the
+ * automatic one.
+ */
+function DocumentTitle({
+  name,
+  fileName,
+  renamed,
+  onRename,
+}: {
+  name: string;
+  fileName: string;
+  renamed: boolean;
+  onRename: (name: string) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  /** Set by Escape: the box closing must not save (some browsers blur it on the way out). */
+  const cancelled = useRef(false);
+
+  if (draft !== null) {
+    const save = () => {
+      if (cancelled.current) return;
+      // Leaving the automatic name as it was keeps it automatic, so it still
+      // follows a corrected supplier or date.
+      if (renamed || draft.trim() !== name) onRename(draft);
+      setDraft(null);
+    };
+    return (
+      <input
+        autoFocus
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onFocus={(event) => event.currentTarget.select()}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") save();
+          if (event.key === "Escape") {
+            cancelled.current = true;
+            setDraft(null);
+          }
+        }}
+        aria-label="Document name"
+        placeholder="Leave empty for an automatic name"
+        className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 py-1 text-sm font-semibold text-neutral-900 outline-none focus:border-neutral-500 focus:ring-2 focus:ring-neutral-200"
+      />
+    );
+  }
+  return (
+    <h2 className="min-w-0">
+      <button
+        type="button"
+        onClick={() => {
+          cancelled.current = false;
+          setDraft(name);
+        }}
+        title={`Click to rename. File: ${fileName}`}
+        className="group flex max-w-full items-center gap-1.5 rounded px-1 py-0.5 text-left text-sm font-semibold text-neutral-900 hover:bg-neutral-100"
+      >
+        <span className="truncate">{name}</span>
+        <span aria-hidden className="text-xs text-neutral-400 group-hover:text-neutral-700">
+          ✎
+        </span>
+        <span className="sr-only">(rename)</span>
+      </button>
+    </h2>
   );
 }
 

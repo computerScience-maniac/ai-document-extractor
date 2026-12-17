@@ -12,6 +12,11 @@ export type DocumentStatus = "waiting" | "processing" | "ready" | "failed";
 export interface DocumentEntry {
   id: string;
   fileName: string;
+  /**
+   * The name the reviewer gave the document; empty for the automatic one
+   * (see documentName in names.ts).
+   */
+  name: string;
   /** Identifies the file's content, to spot the same file added twice. */
   fingerprint: string;
   /** The file itself, kept so a failed extraction can be retried. */
@@ -49,6 +54,8 @@ export type DocumentsAction =
   | { type: "retried"; id: string }
   | { type: "edited"; id: string; invoice: Invoice }
   | { type: "reverted"; id: string }
+  /** The reviewer renamed the document; an empty name goes back to the automatic one. */
+  | { type: "renamed"; id: string; name: string }
   | { type: "selected"; id: string }
   | { type: "removed"; id: string }
   /** The AI was busy: wait, then try again automatically. */
@@ -82,6 +89,7 @@ export function createEntry(options: {
   return {
     id: `doc-${session}-${lastId}`,
     fileName,
+    name: "",
     fingerprint,
     file,
     previewUrl,
@@ -151,6 +159,9 @@ export function documentsReducer(state: DocumentsState, action: DocumentsAction)
 
     case "reverted":
       return update(state, action.id, (doc) => ({ invoice: doc.extracted }));
+
+    case "renamed":
+      return update(state, action.id, () => ({ name: action.name.trim() }));
 
     case "selected":
       return { ...state, selectedId: action.id };

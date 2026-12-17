@@ -161,6 +161,73 @@ describe("normalize", () => {
   });
 });
 
+describe("normalize: tax rates and other charges", () => {
+  test("keeps a 0% base only next to a 0% rate", () => {
+    const base = { ...emptyInvoice(), zeroRateBase: 12 };
+    assert.equal(normalize({ ...base, taxRates: [0, 20] }).zeroRateBase, 12);
+    assert.equal(normalize({ ...base, taxRates: [20] }).zeroRateBase, null);
+  });
+
+  test("keeps other charges as read", () => {
+    assert.equal(normalize({ ...emptyInvoice(), otherCharges: 0.25 }).otherCharges, 0.25);
+  });
+});
+
+describe("what the AI is told", () => {
+  async function instructionsSent(): Promise<{ instructions: string; schema: string }> {
+    let sent = { instructions: "", schema: "" };
+    const ai: AIProvider = {
+      async extractJSON({ instructions, jsonSchema }) {
+        sent = { instructions, schema: JSON.stringify(jsonSchema) };
+        return modelAnswer();
+      },
+    };
+    await extractInvoice(PDF, ai);
+    return sent;
+  }
+
+  test("tax rates are percentages, never a base or an amount", async () => {
+    const { instructions, schema } = await instructionsSent();
+    assert.match(instructions, /Tax rates are percentages/);
+    assert.match(instructions, /never put a base or a tax amount/);
+    assert.match(schema, /Never a base or tax amount/);
+  });
+
+  test("never to compute an amount that is not printed (a subtotal of total minus tax)", async () => {
+    const { instructions, schema } = await instructionsSent();
+    assert.match(instructions, /Never compute an amount that is not printed/);
+    assert.match(instructions, /that field is null, even when it could be worked out from other amounts/);
+    assert.match(instructions, /total minus tax/);
+    // The field descriptions say the same for the subtotal and the tax amount.
+    assert.match(schema, /Total before tax as printed; null if not printed/);
+    assert.match(schema, /Total tax amount across all rates; null if not printed/);
+  });
+
+  test("a server or cashier on a ticket is not the customer", async () => {
+    const { instructions, schema } = await instructionsSent();
+    assert.match(instructions, /TO Malak/);
+    assert.match(instructions, /is not the customer/);
+    assert.match(schema, /Not the cashier or server/);
+  });
+
+  test("tax included is 'of which', and other charges have their own field", async () => {
+    const { instructions, schema } = await instructionsSent();
+    assert.match(instructions, /it is not added to the total/);
+    assert.match(instructions, /droit de timbre/);
+    // A shipping row in the item table stays a line item (seen in the eval).
+    assert.match(instructions, /printed as a row of the line items .* stays a line item/);
+    assert.match(schema, /"otherCharges"/);
+    assert.match(schema, /"zeroRateBase"/);
+  });
+
+  test("an answer without the new fields (older model output) still reads, as null", async () => {
+    const { otherCharges: _o, zeroRateBase: _z, ...older } = JSON.parse(modelAnswer());
+    const invoice = await extractInvoice(PDF, fakeAI(JSON.stringify(older)));
+    assert.equal(invoice.otherCharges, null);
+    assert.equal(invoice.zeroRateBase, null);
+  });
+});
+
 describe("readDocumentFile", () => {
   const bytes = (...values: number[]) => new Uint8Array(values);
 

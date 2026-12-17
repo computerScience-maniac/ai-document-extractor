@@ -21,7 +21,9 @@ export const FIELDS = [
   "pricesIncludeTax",
   "subtotal",
   "taxRates",
+  "zeroRateBase",
   "taxAmount",
+  "otherCharges",
   "total",
   "lineItems",
 ] as const satisfies readonly (keyof Invoice)[];
@@ -84,7 +86,9 @@ export function compareInvoice(expected: Invoice, actual: Invoice): Comparison {
     pricesIncludeTax: expected.pricesIncludeTax === actual.pricesIncludeTax,
     subtotal: sameAmount(expected.subtotal, actual.subtotal),
     taxRates: sameRates(expected.taxRates, actual.taxRates),
+    zeroRateBase: sameAmount(expected.zeroRateBase, actual.zeroRateBase),
     taxAmount: sameAmount(expected.taxAmount, actual.taxAmount),
+    otherCharges: sameAmount(expected.otherCharges, actual.otherCharges),
     total: sameAmount(expected.total, actual.total),
     lineItems: cells.every(Boolean),
   };
