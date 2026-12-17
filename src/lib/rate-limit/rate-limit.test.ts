@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 import { checkRateLimit, createMemoryCounter, type Counter } from "./check";
@@ -113,5 +114,28 @@ describe("site-wide daily cap", () => {
     assert.match(refused.message, /free demo has read all the documents it can for today/);
     assert.match(refused.message, /about 14 hours/);
     assert.match(refused.message, /samples still work/);
+  });
+});
+
+describe("old counts are deleted without a cron job", () => {
+  const sql = readFileSync("supabase/rate-limits.sql", "utf8");
+  const fn = sql.slice(sql.indexOf("create or replace function public.hit_extractor_rate_limit"));
+
+  test("the counting function deletes windows older than two days", () => {
+    assert.match(fn, /delete from extractor_rate_limits where window_start < now\(\) - interval '2 days'/);
+  });
+
+  test("on every write that opens a new daily window, not by chance", () => {
+    assert.match(fn, /if new_count = 1 and p_window_seconds >= 86400 then\s+delete/);
+    assert.doesNotMatch(fn, /random\(\)/);
+  });
+
+  test("an index on window_start keeps the cleanup cheap", () => {
+    assert.match(sql, /create index if not exists \w+\s+on public\.extractor_rate_limits \(window_start\)/);
+  });
+
+  test("the app always counts in a daily window, so the cleanup runs every day the site is used", () => {
+    assert.ok(extractLimits({}).some((limit) => limit.windowSeconds >= 86_400));
+    assert.ok(siteLimits({}).some((limit) => limit.windowSeconds >= 86_400));
   });
 });

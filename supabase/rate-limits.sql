@@ -18,8 +18,18 @@ create table if not exists public.extractor_rate_limits (
 -- nothing. Only the server, using the secret service-role key, has access.
 alter table public.extractor_rate_limits enable row level security;
 
+-- Lets the cleanup below find old windows without reading the whole table.
+create index if not exists extractor_rate_limits_window_start_idx
+  on public.extractor_rate_limits (window_start);
+
 -- Adds one request to the visitor's current window and returns the new count.
 -- One atomic statement, so simultaneous requests are all counted.
+--
+-- It also deletes windows older than two days, so the table never grows,
+-- without a cron job. The cleanup runs on the writes that open a new daily
+-- window (the first document of a visitor's day, and the site's first of the
+-- day): at least once a day whenever the site is used, never on every request,
+-- and the index above keeps it cheap.
 create or replace function public.hit_extractor_rate_limit(p_key text, p_window_seconds integer)
 returns integer
 language plpgsql
@@ -35,8 +45,7 @@ begin
   on conflict (key, window_start) do update set count = extractor_rate_limits.count + 1
   returning count into new_count;
 
-  -- Now and then, forget windows older than two days.
-  if random() < 0.01 then
+  if new_count = 1 and p_window_seconds >= 86400 then
     delete from extractor_rate_limits where window_start < now() - interval '2 days';
   end if;
 
