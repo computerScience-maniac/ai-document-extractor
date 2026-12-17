@@ -4,7 +4,7 @@ Stop typing invoices into spreadsheets: upload invoices and receipts (PDF or pho
 the fields, see at a glance which numbers don't add up, fix them next to the document, and export
 everything to Excel.
 
-**Live demo: _link added after deployment_**
+**Live demo: [mounsif-invoice-extractor.vercel.app](https://mounsif-invoice-extractor.vercel.app)**
 
 Click **Try a sample invoice**: the fields appear at once with the checks passed, and you can
 correct any field and download an Excel file. The five samples are from fictional companies.
@@ -126,6 +126,17 @@ editable next to the document.
 Full results: [test-set/results.md](test-set/results.md). Unit tests (`npm test`) cover the checks, the
 validation of the AI's answer, the exports, the rate limits, the upload rules and the test set itself.
 
+## Can be extended with
+
+- **Saved history with accounts:** sign in and find every document read before, instead of keeping
+  them only in the browser.
+- **Appending to an existing Excel file or Google Sheet:** add new rows to a client's own file instead of
+  downloading a new one each time.
+- **Google Sheets sync:** send each corrected document straight to a shared sheet.
+- **Custom fields per client:** read extra fields a client needs (a project code, a cost center, a
+  purchase order number) and add them to the checks and the exports.
+- **No daily limit:** run with the client's own paid Gemini API key, so only their own usage counts.
+
 ## Tech stack
 
 - **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind CSS 4**
@@ -159,7 +170,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `npm test` | unit tests |
-| `npm run eval` | evaluation on the test set (18 AI requests) |
+| `npm run eval` | evaluation on the test set (22 AI requests) |
 | `npm run extract -- file.pdf` | read one document from the command line |
 | `npm run samples` / `npm run test-set` | regenerate the demo samples / the test documents |
 | `npm run sample-answers` | read the five samples with the AI and store the answers (5 AI requests) |
