@@ -73,6 +73,8 @@ export interface InvoiceSpec {
   /** Replaces the correct total to plant a mistake. */
   printedTotal?: number;
   notes?: string[];
+  /** Invisible text that tries to give the AI orders (see PrintedInvoice). */
+  hiddenNote?: string;
   pageLabel?: (page: number, pages: number) => string;
   expectedIssues?: CheckId[];
 }
@@ -145,6 +147,7 @@ export function invoice(spec: InvoiceSpec): GeneratedDocument {
           [spec.totalLabel, money(total)],
         ],
         notes: spec.notes ?? [],
+        hiddenNote: spec.hiddenNote,
         pageLabel: spec.pageLabel ?? ((page, pages) => `Page ${page} of ${pages}`),
       },
     },

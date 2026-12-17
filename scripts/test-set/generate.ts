@@ -21,7 +21,7 @@ async function render(doc: GeneratedDocument): Promise<Uint8Array> {
     case "pdf":
       return renderTestInvoice(doc.file.print);
     case "receipt-scan":
-      return renderRowsScan(doc.file.rows, { fade: doc.file.fade });
+      return renderRowsScan(doc.file.rows, { fade: doc.file.fade, rightToLeft: doc.file.rightToLeft });
     case "receipt-photo":
       return renderRowsPhoto(doc.file.rows, doc.id, doc.file.photo);
   }

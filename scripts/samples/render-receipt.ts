@@ -27,6 +27,21 @@ const fonts = (() => {
   return { regular: "ReceiptMono", bold: "ReceiptMonoBold" };
 })();
 
+/** Proportional fonts with Arabic letters, for right-to-left receipts, by operating system. */
+const ARABIC_FONT_CANDIDATES = [
+  ["C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"],
+  ["/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"],
+  ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"],
+];
+
+const arabicFonts = (() => {
+  const found = ARABIC_FONT_CANDIDATES.find(([regular, bold]) => existsSync(regular) && existsSync(bold));
+  if (!found) return { regular: "sans-serif", bold: "sans-serif" };
+  GlobalFonts.registerFromPath(found[0], "ReceiptArabic");
+  GlobalFonts.registerFromPath(found[1], "ReceiptArabicBold");
+  return { regular: "ReceiptArabic", bold: "ReceiptArabicBold" };
+})();
+
 // --- Receipt content -----------------------------------------------------------
 
 export type Row =
@@ -123,7 +138,12 @@ function rowHeight(row: Row): number {
   return LINE_HEIGHT * size;
 }
 
-function drawPaper(rows: Row[]): Canvas {
+/**
+ * `rightToLeft` is for Arabic or Hebrew receipts: each text runs right to
+ * left, in a font that has those letters. Put labels in `right` and amounts
+ * in `left`, as they are printed on such receipts.
+ */
+function drawPaper(rows: Row[], rightToLeft = false): Canvas {
   const height = PADDING * 2 + rows.reduce((total, row) => total + rowHeight(row), 0);
   const canvas = createCanvas(PAPER_WIDTH, Math.ceil(height));
   const ctx = canvas.getContext("2d");
@@ -144,7 +164,9 @@ function drawPaper(rows: Row[]): Canvas {
   for (const row of rows) {
     const scale = "size" in row && row.size ? row.size : 1;
     const bold = "bold" in row && row.bold;
-    ctx.font = `${Math.round(FONT_SIZE * scale)}px ${bold ? fonts.bold : fonts.regular}`;
+    const family = rightToLeft ? arabicFonts : fonts;
+    ctx.font = `${Math.round(FONT_SIZE * scale)}px ${bold ? family.bold : family.regular}`;
+    ctx.direction = rightToLeft ? "rtl" : "ltr";
 
     switch (row.kind) {
       case "center":
@@ -158,8 +180,9 @@ function drawPaper(rows: Row[]): Canvas {
         ctx.fillText(row.right, right, y);
         break;
       case "text":
-        ctx.textAlign = "left";
-        ctx.fillText(row.text, PADDING, y);
+        // Starts where the reading starts: the left edge, or the right one for Arabic.
+        ctx.textAlign = rightToLeft ? "right" : "left";
+        ctx.fillText(row.text, rightToLeft ? right : PADDING, y);
         break;
       case "rule":
         ctx.textAlign = "left";
@@ -190,8 +213,11 @@ export function renderReceiptPhoto(sample: SampleDocument): Buffer {
  * A straight scan of any receipt. `fade` (0 to 1) washes the print out, like
  * old thermal paper: 0 is a crisp scan.
  */
-export function renderRowsScan(rows: Row[], { fade = 0 }: { fade?: number } = {}): Buffer {
-  const paper = drawPaper(rows);
+export function renderRowsScan(
+  rows: Row[],
+  { fade = 0, rightToLeft = false }: { fade?: number; rightToLeft?: boolean } = {},
+): Buffer {
+  const paper = drawPaper(rows, rightToLeft);
   const margin = 30;
   const canvas = createCanvas(paper.width + margin * 2, paper.height + margin * 2);
   const ctx = canvas.getContext("2d");

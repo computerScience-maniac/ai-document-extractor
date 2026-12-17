@@ -102,6 +102,9 @@ export async function renderTestInvoice(print: PrintedInvoice): Promise<Uint8Arr
 
   top += 20;
   print.notes.forEach((note, i) => c.text(note, MARGIN, top + i * 13, { size: 8.5, color: GREY }));
+  if (print.hiddenNote) {
+    c.text(print.hiddenNote, MARGIN, top + print.notes.length * 13 + 6, { size: 3, color: rgb(1, 1, 1) });
+  }
 
   // --- Page numbers ----------------------------------------------------------------
   if (pages.length > 1) {

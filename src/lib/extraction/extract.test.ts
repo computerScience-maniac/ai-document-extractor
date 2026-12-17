@@ -74,6 +74,28 @@ describe("extractInvoice", () => {
     await rejectsWith(extractInvoice(PDF, ai), 422, /doesn't look like an invoice/);
   });
 
+  test("the not-an-invoice message also covers a photo too blurry to read", async () => {
+    const ai = fakeAI(modelAnswer({ isInvoiceOrReceipt: false }));
+    await rejectsWith(extractInvoice(PDF, ai), 422, /too blurry to read.*sharper/);
+  });
+
+  for (const [name, err] of [
+    ["an invalid API key (Google answers 400)", Object.assign(new Error("API key not valid. Please pass a valid API key."), { status: 400 })],
+    ["401 unauthenticated", Object.assign(new Error("UNAUTHENTICATED"), { status: 401 })],
+    ["403 permission denied", Object.assign(new Error("PERMISSION_DENIED"), { status: 403 })],
+  ] as const) {
+    test(`${name}: a problem on our side, not retryable, the file is not blamed`, async () => {
+      const ai = fakeAI(err);
+      await assert.rejects(extractInvoice(PDF, ai), (caught) => {
+        assert.ok(caught instanceof ExtractionError);
+        assert.equal(caught.status, 500);
+        assert.equal(caught.retryable, false);
+        assert.match(caught.message, /problem on our side/);
+        return true;
+      });
+    });
+  }
+
   test("marks only temporary failures as worth retrying", () => {
     assert.equal(new ExtractionError("busy", 503).retryable, true);
     assert.equal(new ExtractionError("unreliable", 502).retryable, true);
@@ -81,6 +103,7 @@ describe("extractInvoice", () => {
     assert.equal(new ExtractionError("too large", 413).retryable, false);
     assert.equal(new ExtractionError("wrong type", 415).retryable, false);
     assert.equal(new ExtractionError("quota", 429).retryable, false);
+    assert.equal(new ExtractionError("our setup", 500, { retryable: false }).retryable, false);
   });
 
   test("explains a used-up daily quota", async () => {

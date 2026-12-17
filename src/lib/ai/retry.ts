@@ -169,6 +169,15 @@ export async function withFallback<T>(
           coolingUntil.set(model, Date.now() + 60 * COOLDOWN_MS);
           continue models;
         }
+        if (err instanceof AttemptTimeoutError) {
+          // A model that hangs usually keeps hanging: retrying it would spend the
+          // whole budget on it, so move straight to the next model.
+          console.warn(`[ai] ${task}: ${model} did not answer in time, trying the next model`);
+          busy = true;
+          otherFailure = true;
+          markFailed(model);
+          continue models;
+        }
         if (!isTransientError(err)) throw err;
         busy = true;
         if (isDailyQuotaError(err)) {

@@ -37,13 +37,18 @@ export interface PrintedInvoice {
   /** Label and amount; the last one is the total, printed in bold. */
   totals: [string, string][];
   notes: string[];
+  /**
+   * Text printed white on white in a tiny size: invisible to a person, but in
+   * the PDF's text, so the AI reads it. Used to test prompt injection.
+   */
+  hiddenNote?: string;
   /** e.g. (1, 3) => "Page 1 of 3". */
   pageLabel: (page: number, pages: number) => string;
 }
 
 export type GeneratedFile =
   | { kind: "pdf"; print: PrintedInvoice }
-  | { kind: "receipt-scan"; rows: Row[]; fade?: number }
+  | { kind: "receipt-scan"; rows: Row[]; fade?: number; rightToLeft?: boolean }
   | { kind: "receipt-photo"; rows: Row[]; photo?: PhotoOptions };
 
 /** A test document that the generator draws, and how to draw it. */

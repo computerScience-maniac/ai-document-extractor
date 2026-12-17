@@ -1,5 +1,5 @@
 /**
- * The evaluation set: the five demo samples plus thirteen extra documents,
+ * The evaluation set: the five demo samples plus seventeen extra documents,
  * each with the values a correct extraction returns.
  */
 import { sampleDocuments } from "../samples/data";

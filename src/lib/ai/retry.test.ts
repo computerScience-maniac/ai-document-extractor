@@ -40,3 +40,37 @@ test("busy models (not out of quota) give the ordinary 'busy' error", async () =
     return err instanceof AIUnavailableError && !isAIQuotaError(err);
   });
 });
+
+/** A call that never answers until it is cancelled, like a hung model. */
+function hangUntilAborted(_model: string, signal: AbortSignal): Promise<string> {
+  return new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))));
+}
+
+test("after one timeout, the next model is tried straight away (no second try on the hung one)", async () => {
+  const calls: string[] = [];
+  const started = Date.now();
+  const result = await withFallback(
+    "test",
+    ["hung-a", "working-b"],
+    async (model, signal) => {
+      calls.push(model);
+      return model === "hung-a" ? hangUntilAborted(model, signal) : `answer from ${model}`;
+    },
+    { attemptTimeoutMs: 200, budgetMs: 5_000 },
+  );
+  assert.equal(result, "answer from working-b");
+  assert.deepEqual(calls, ["hung-a", "working-b"]);
+  assert.ok(Date.now() - started < 1_000, "no backoff wait after a timeout");
+});
+
+test("when every model hangs, each is tried once and the 'busy' error is thrown", async () => {
+  const calls: string[] = [];
+  await assert.rejects(
+    withFallback("test", ["hung-c", "hung-d", "hung-e"], (model, signal) => {
+      calls.push(model);
+      return hangUntilAborted(model, signal);
+    }, { attemptTimeoutMs: 100, budgetMs: 5_000 }),
+    (err) => err instanceof AIUnavailableError && !isAIQuotaError(err),
+  );
+  assert.deepEqual(calls, ["hung-c", "hung-d", "hung-e"]);
+});

@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 import { checkRateLimit, createMemoryCounter, type Counter, type RateLimitResult } from "./check";
-import { extractLimits } from "./limits";
+import { extractLimits, siteLimits } from "./limits";
 import { getSupabase } from "./supabase";
 
 /**
@@ -18,11 +18,17 @@ import { getSupabase } from "./supabase";
 export type { RateLimitResult } from "./check";
 export { dailyLimit } from "./limits";
 
-/** Counts one document read by this visitor, and says whether it is allowed. */
+/**
+ * Counts one document read by this visitor, and says whether it is allowed.
+ * The site-wide daily cap is counted only for requests the visitor's own
+ * limits allow, so one visitor sending too many cannot use it up.
+ */
 export async function limitExtraction(headers: Headers): Promise<RateLimitResult> {
   const counter = defaultCounter();
   if (!counter) return { ok: true };
-  return checkRateLimit(visitorId(headers), extractLimits(), counter);
+  const visitor = await checkRateLimit(visitorId(headers), extractLimits(), counter);
+  if (!visitor.ok) return visitor;
+  return checkRateLimit(siteId(), siteLimits(), counter);
 }
 
 /** A slow database must not make every upload slow: give up and allow the request. */
@@ -65,7 +71,16 @@ function defaultCounter(): Counter | null {
 function visitorId(headers: Headers): string {
   const ip =
     headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  return keyedHash(ip);
+}
+
+/** The key the whole site's count is kept under, hashed like the visitor ids. */
+function siteId(): string {
+  return keyedHash("site");
+}
+
+function keyedHash(value: string): string {
   // Keyed with a server secret, so the hash can't be reversed by trying every IP address.
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "rate-limit";
-  return createHmac("sha256", secret).update(ip).digest("hex").slice(0, 32);
+  return createHmac("sha256", secret).update(value).digest("hex").slice(0, 32);
 }

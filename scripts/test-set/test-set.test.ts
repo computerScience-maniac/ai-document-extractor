@@ -9,8 +9,8 @@ import { formatMoney, formatNumber, dates } from "./format";
 import { testSet } from "./index";
 
 describe("evaluation set", () => {
-  test("has 15 to 20 documents with unique ids", () => {
-    assert.ok(testSet.length >= 15 && testSet.length <= 20, `${testSet.length} documents`);
+  test("has 15 to 25 documents with unique ids", () => {
+    assert.ok(testSet.length >= 15 && testSet.length <= 25, `${testSet.length} documents`);
     assert.equal(new Set(testSet.map((d) => d.id)).size, testSet.length);
   });
 

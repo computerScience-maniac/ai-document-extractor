@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
 import { fileFingerprint } from "@/lib/documents/fingerprint";
 import { prepareForUpload } from "@/lib/documents/prepare";
+import { clearDocuments, loadDocuments, saveChanges } from "@/lib/documents/storage";
 import { TaskQueue } from "@/lib/documents/queue";
 import {
   createEntry,
@@ -21,6 +22,41 @@ import { UploadPanel } from "./UploadPanel";
 
 /** How many documents are read at the same time. */
 const PARALLEL_EXTRACTIONS = 2;
+
+/** Tries per document when the AI or the server is busy for a moment. */
+const MAX_TRIES = 3;
+
+/** How long to wait before the next automatic try: the server's Retry-After, or a short backoff. */
+function retryDelayMs(error: UploadError, triesSoFar: number): number {
+  if (error.autoRetryAfterSeconds) return Math.min(error.autoRetryAfterSeconds, 60) * 1000;
+  const base = triesSoFar === 1 ? 4_000 : 10_000;
+  return base * (0.8 + Math.random() * 0.4); // a little jitter, so documents don't retry in step
+}
+
+/**
+ * A copy of the file held in memory. A picked file stays linked to the disk,
+ * and phones may stop letting the page read it (Android: a file from a cloud
+ * drive; Safari: after a while), which would break "Try again" and keeping
+ * it in the browser. Null if it cannot be read at all.
+ */
+async function inMemory(file: File): Promise<File | null> {
+  try {
+    return new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
+  } catch {
+    return null;
+  }
+}
+
+/** Waits, or stops early when the document is removed. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
 
 /** Lets content shown above the tool (`intro`) start it with the featured sample. */
 const TryFeaturedSampleContext = createContext<() => void>(() => {});
@@ -61,25 +97,88 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
       if (removedIds.current.has(doc.id)) return;
       const controller = new AbortController();
       requests.current.set(doc.id, controller);
-      dispatch({ type: "started", id: doc.id });
       try {
-        const invoice = await requestExtraction(doc.file, doc.fileName, {
-          signal: controller.signal,
-        });
-        dispatch({ type: "succeeded", id: doc.id, invoice });
-        setDailyLimitMessage(null);
-      } catch (err) {
-        if (controller.signal.aborted) return; // removed by the visitor
-        const error =
-          err instanceof UploadError
-            ? err
-            : new UploadError("Something went wrong. Please try again.", true);
-        dispatch({ type: "failed", id: doc.id, error: error.message, canRetry: error.canRetry });
-        if (error.dailyLimit) setDailyLimitMessage(error.message);
+        for (let tries = 1; ; tries++) {
+          dispatch({ type: "started", id: doc.id });
+          try {
+            const invoice = await requestExtraction(doc.file, doc.fileName, {
+              signal: controller.signal,
+            });
+            dispatch({ type: "succeeded", id: doc.id, invoice });
+            setDailyLimitMessage(null);
+            return;
+          } catch (err) {
+            if (controller.signal.aborted) return; // removed by the visitor
+            const error =
+              err instanceof UploadError
+                ? err
+                : new UploadError("Something went wrong. Please try again.", true);
+            // Busy for a moment (503, or the per-minute limit): wait and try again by itself.
+            if (error.autoRetryAfterSeconds !== null && tries < MAX_TRIES) {
+              dispatch({ type: "retrying", id: doc.id, attempt: tries + 1, of: MAX_TRIES });
+              await pause(retryDelayMs(error, tries), controller.signal);
+              if (controller.signal.aborted) return;
+              continue;
+            }
+            dispatch({ type: "failed", id: doc.id, error: error.message, canRetry: error.canRetry });
+            if (error.dailyLimit) setDailyLimitMessage(error.message);
+            return;
+          }
+        }
       } finally {
         requests.current.delete(doc.id);
       }
     });
+  }
+
+  // --- Kept in this browser between visits -------------------------------
+
+  /** True once the documents kept from an earlier visit are back in the list. */
+  const [loaded, setLoaded] = useState(false);
+  /** The list as it was last saved, to save only what changed. */
+  const saved = useRef<DocumentEntry[]>([]);
+  const restoring = useRef(false);
+
+  useEffect(() => {
+    if (restoring.current) return; // once, even when React runs effects twice in development
+    restoring.current = true;
+    void loadDocuments().then(({ documents, toRead, selectedId }) => {
+      const entries = documents.map((doc) => ({ ...doc, previewUrl: URL.createObjectURL(doc.file) }));
+      for (const doc of entries) if (doc.fingerprint) known.current.set(doc.fingerprint, doc.id);
+      saved.current = entries;
+      dispatch({ type: "restored", documents: entries, selectedId });
+      // Documents that were being read when the page closed are read again.
+      entries.filter((doc) => toRead.includes(doc.id)).forEach(extract);
+      setLoaded(true);
+    });
+    // `extract` only uses refs and the stable dispatch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const before = saved.current;
+    saved.current = state.documents;
+    void saveChanges(before, state.documents, state.selectedId);
+  }, [loaded, state]);
+
+  /**
+   * "Clear all": every document and correction, from the page and from this
+   * device. The device is cleared first, so once the list is empty on screen,
+   * a reload right away cannot bring anything back.
+   */
+  async function clearAll() {
+    if (!window.confirm("Remove all documents and your corrections from this device?")) return;
+    for (const doc of state.documents) {
+      removedIds.current.add(doc.id);
+      requests.current.get(doc.id)?.abort();
+    }
+    await clearDocuments();
+    for (const doc of state.documents) if (doc.previewUrl) URL.revokeObjectURL(doc.previewUrl);
+    known.current.clear();
+    dispatch({ type: "cleared" });
+    setNotice(null);
+    setDailyLimitMessage(null);
   }
 
   /**
@@ -100,13 +199,13 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
         continue;
       }
       // One at a time: several full-size camera photos at once can run a phone out of memory.
-      const file = prepare ? await prepareForUpload(original) : original;
+      const file = await inMemory(prepare ? await prepareForUpload(original) : original);
       const doc = createEntry({
-        file,
+        file: file ?? new Blob(),
         fileName: original.name,
         fingerprint,
-        previewUrl: URL.createObjectURL(file),
-        error: checkFile(file),
+        previewUrl: file ? URL.createObjectURL(file) : "",
+        error: file ? checkFile(file) : "This file can't be read. Please choose it again.",
       });
       known.current.set(fingerprint, doc.id);
       documents.push(doc);
@@ -191,12 +290,23 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
         <div ref={documentsSection} className="flex scroll-mt-4 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-neutral-900">Your documents</h2>
-            {ready.length > 0 && (
-              <ExportMenu
-                documents={ready}
-                label={ready.length === 1 ? "Export 1 document" : `Export all ${ready.length}`}
-              />
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {state.documents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void clearAll()}
+                  className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+                >
+                  Clear all
+                </button>
+              )}
+              {ready.length > 0 && (
+                <ExportMenu
+                  documents={ready}
+                  label={ready.length === 1 ? "Export 1 document" : `Export all ${ready.length}`}
+                />
+              )}
+            </div>
           </div>
           {dailyLimitMessage && (
             <div role="alert" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">

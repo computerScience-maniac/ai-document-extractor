@@ -5,7 +5,7 @@ import {
   MAX_FILE_BYTES,
   UNSUPPORTED_TYPE_MESSAGE,
 } from "@/lib/extraction/file";
-import type { Invoice } from "@/lib/invoice/schema";
+import { invoiceSchema, type Invoice } from "@/lib/invoice/schema";
 
 /**
  * The browser side of POST /api/extract.
@@ -26,11 +26,25 @@ export class UploadError extends Error {
      * visitor's own daily limit, or the demo's daily AI quota, is used up.
      */
     readonly dailyLimit = false,
+    /**
+     * Set when the AI or the server is busy for a moment (503, or the
+     * per-minute limit): the page waits this long, then tries again by itself.
+     */
+    readonly autoRetryAfterSeconds: number | null = null,
   ) {
     super(message);
     this.name = "UploadError";
   }
 }
+
+/**
+ * The longest the page waits for one answer. The server gives up after 60 s,
+ * so a request still open after this has stalled on the way (e.g. a phone
+ * switching networks) and would otherwise show "Reading…" forever.
+ */
+export const REQUEST_TIMEOUT_MS = 75_000;
+
+export const UNRELIABLE_ANSWER_MESSAGE = "We couldn't read this document reliably. Please try again.";
 
 /**
  * Catches files the server would refuse, before uploading them.
@@ -56,16 +70,41 @@ export async function requestExtraction(
     /** Cancels the request, e.g. when the visitor removes the document. */
     signal?: AbortSignal;
     fetchFn?: typeof fetch;
+    timeoutMs?: number;
   } = {},
 ): Promise<Invoice> {
-  const { signal, fetchFn = fetch } = options;
+  const { signal, fetchFn = fetch, timeoutMs = REQUEST_TIMEOUT_MS } = options;
   const form = new FormData();
   form.append("file", file, fileName);
 
+  // Cancelled by the visitor (signal) or by the time limit, whichever comes first.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener("abort", cancel);
+
+  try {
+    return await send(fetchFn, form, controller.signal);
+  } catch (err) {
+    if (timedOut) throw new UploadError("Reading this document took too long. Please try again.", true);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+async function send(fetchFn: typeof fetch, form: FormData, signal: AbortSignal): Promise<Invoice> {
   let response: Response;
   try {
     response = await fetchFn("/api/extract", { method: "POST", body: form, signal });
-  } catch {
+  } catch (err) {
+    if (signal.aborted) throw err;
     throw new UploadError("Could not reach the server. Check your connection and try again.", true);
   }
 
@@ -79,13 +118,21 @@ export async function requestExtraction(
     .json()
     .catch(() => null);
 
-  if (response.ok && body?.invoice) return body.invoice;
+  if (response.ok) {
+    // Never trust an answer blindly: a bad one fails this document only,
+    // instead of breaking the page (e.g. a page left open across a deploy).
+    const parsed = invoiceSchema.safeParse(body?.invoice);
+    if (parsed.success) return parsed.data;
+    throw new UploadError(UNRELIABLE_ANSWER_MESSAGE, true);
+  }
 
   // The server says whether a retry can help; for answers that do not come
   // from our API (a hosting error page), the status code tells.
   const canRetry =
     typeof body?.retryable === "boolean" ? body.retryable : isRetryableStatus(response.status);
-  if (body?.error) throw new UploadError(body.error, canRetry, body.dailyLimit === true);
+  const autoRetry = canRetry && (response.status === 503 || response.status === 429);
+  const autoRetryAfter = autoRetry ? retryAfterSeconds(response) : null;
+  if (body?.error) throw new UploadError(body.error, canRetry, body.dailyLimit === true, autoRetryAfter);
   if (response.status === 413) {
     throw new UploadError("This file is larger than 4 MB. Please upload a smaller file.", false);
   }
@@ -93,4 +140,10 @@ export async function requestExtraction(
     throw new UploadError("Reading this document took too long. Please try again.", true);
   }
   throw new UploadError("Something went wrong while reading this document. Please try again.", true);
+}
+
+/** The server's Retry-After in seconds, or 0 to let the page choose a short wait. */
+function retryAfterSeconds(response: Response): number {
+  const seconds = Number(response.headers.get("retry-after"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }

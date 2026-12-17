@@ -5,7 +5,18 @@ import type { DocumentEntry } from "@/lib/documents/state";
 
 /** One short status: waiting, reading, failed, or the result of the checks. */
 export function StatusBadge({ doc }: { doc: DocumentEntry }) {
-  if (doc.status === "waiting") return <Badge tone="neutral">Waiting…</Badge>;
+  if (doc.status === "waiting") {
+    if (doc.retry) {
+      return (
+        <Badge tone="neutral">
+          <span title="The AI is busy: trying again automatically">
+            Waiting… {doc.retry.attempt} of {doc.retry.of}
+          </span>
+        </Badge>
+      );
+    }
+    return <Badge tone="neutral">Waiting…</Badge>;
+  }
   if (doc.status === "processing") {
     return (
       <Badge tone="neutral">

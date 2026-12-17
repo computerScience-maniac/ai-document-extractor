@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { checkRateLimit, createMemoryCounter, type Counter } from "./check";
-import { dailyLimit, extractLimits, type Limit } from "./limits";
+import { dailyLimit, extractLimits, siteLimits, type Limit } from "./limits";
 
 const limits: Limit[] = [
   { name: "minute", max: 2, windowSeconds: 60 },
@@ -79,11 +79,39 @@ describe("extractLimits", () => {
     assert.equal(dailyLimit(extractLimits({})), day.max);
   });
 
+  test("one visitor may read 10 documents a day by default", () => {
+    assert.equal(dailyLimit(extractLimits({})), 10);
+    const [minute] = extractLimits({});
+    assert.ok(minute.max <= 10, "the minute limit is no higher than the daily one");
+  });
+
   test("can be changed with environment variables, ignoring invalid values", () => {
     const changed = extractLimits({ EXTRACT_LIMIT_PER_MINUTE: "5", EXTRACT_LIMIT_PER_DAY: "100" });
     assert.deepEqual(changed.map((l) => l.max), [5, 100]);
 
     const invalid = extractLimits({ EXTRACT_LIMIT_PER_MINUTE: "0", EXTRACT_LIMIT_PER_DAY: "lots" });
     assert.deepEqual(invalid.map((l) => l.max), extractLimits({}).map((l) => l.max));
+  });
+});
+
+describe("site-wide daily cap", () => {
+  const site = siteLimits({ EXTRACT_LIMIT_SITE_PER_DAY: "3" });
+
+  test("defaults to 100 a day, configurable with EXTRACT_LIMIT_SITE_PER_DAY", () => {
+    assert.deepEqual(siteLimits({}).map((l) => [l.max, l.windowSeconds, l.scope]), [[100, 86400, "site"]]);
+    assert.equal(site[0].max, 3);
+    assert.equal(siteLimits({ EXTRACT_LIMIT_SITE_PER_DAY: "none" })[0].max, 100);
+  });
+
+  test("counts every visitor together, then refuses with a friendly, non-retryable message", async () => {
+    const counter = createMemoryCounter(() => NOW);
+    for (let i = 0; i < 3; i++) assert.deepEqual(await checkRateLimit("site-key", site, counter, NOW), { ok: true });
+    const refused = await checkRateLimit("site-key", site, counter, NOW);
+    assert.equal(refused.ok, false);
+    if (refused.ok) return;
+    assert.equal(refused.retryable, false);
+    assert.match(refused.message, /free demo has read all the documents it can for today/);
+    assert.match(refused.message, /about 14 hours/);
+    assert.match(refused.message, /samples still work/);
   });
 });

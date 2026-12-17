@@ -3,8 +3,8 @@ import type { Invoice } from "@/lib/invoice/schema";
 /**
  * The list of documents on the page and what happens to each one.
  *
- * Everything lives in the browser's memory: nothing is saved anywhere, and
- * reloading the page starts from an empty list.
+ * The list is also kept in this browser (see storage.ts), so a reload or a
+ * closed tab loses nothing; "Clear all" empties it.
  */
 
 export type DocumentStatus = "waiting" | "processing" | "ready" | "failed";
@@ -28,6 +28,11 @@ export interface DocumentEntry {
   extracted: Invoice | null;
   /** The current values, including the reviewer's corrections. */
   invoice: Invoice | null;
+  /**
+   * While the AI is busy: which automatic try comes next, e.g. 2 of 3.
+   * Null when the document is not waiting for an automatic retry.
+   */
+  retry: { attempt: number; of: number } | null;
 }
 
 export interface DocumentsState {
@@ -45,11 +50,21 @@ export type DocumentsAction =
   | { type: "edited"; id: string; invoice: Invoice }
   | { type: "reverted"; id: string }
   | { type: "selected"; id: string }
-  | { type: "removed"; id: string };
+  | { type: "removed"; id: string }
+  /** The AI was busy: wait, then try again automatically. */
+  | { type: "retrying"; id: string; attempt: number; of: number }
+  /** Documents kept in the browser from an earlier visit, put back in the list. */
+  | { type: "restored"; documents: DocumentEntry[]; selectedId: string | null }
+  | { type: "cleared" };
 
 export const initialDocumentsState: DocumentsState = { documents: [], selectedId: null };
 
 let lastId = 0;
+/**
+ * Ids stay unique across visits, since documents are kept between them.
+ * (crypto.randomUUID would do, but it needs https, and the phone test page is http.)
+ */
+const session = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /**
  * A new list entry. A file that is already known to be unusable
@@ -65,7 +80,7 @@ export function createEntry(options: {
   const { file, fileName, fingerprint = "", previewUrl, error } = options;
   lastId += 1;
   return {
-    id: `doc-${lastId}`,
+    id: `doc-${session}-${lastId}`,
     fileName,
     fingerprint,
     file,
@@ -76,6 +91,7 @@ export function createEntry(options: {
     canRetry: false,
     extracted: null,
     invoice: null,
+    retry: null,
   };
 }
 
@@ -92,11 +108,31 @@ export function documentsReducer(state: DocumentsState, action: DocumentsAction)
     case "started":
       return update(state, action.id, () => ({ status: "processing", error: "" }));
 
+    case "retrying":
+      return update(state, action.id, () => ({
+        status: "waiting",
+        retry: { attempt: action.attempt, of: action.of },
+      }));
+
+    case "restored": {
+      if (action.documents.length === 0) return state;
+      const known = new Set(state.documents.map((doc) => doc.id));
+      const documents = [...action.documents.filter((doc) => !known.has(doc.id)), ...state.documents];
+      const selectedId =
+        state.selectedId ??
+        (documents.some((doc) => doc.id === action.selectedId) ? action.selectedId : documents[0]?.id ?? null);
+      return { documents, selectedId };
+    }
+
+    case "cleared":
+      return initialDocumentsState;
+
     case "succeeded":
       return update(state, action.id, () => ({
         status: "ready",
         extracted: action.invoice,
         invoice: action.invoice,
+        retry: null,
       }));
 
     case "failed":
@@ -104,10 +140,11 @@ export function documentsReducer(state: DocumentsState, action: DocumentsAction)
         status: "failed",
         error: action.error,
         canRetry: action.canRetry,
+        retry: null,
       }));
 
     case "retried":
-      return update(state, action.id, () => ({ status: "waiting", error: "" }));
+      return update(state, action.id, () => ({ status: "waiting", error: "", retry: null }));
 
     case "edited":
       return update(state, action.id, () => ({ invoice: action.invoice }));

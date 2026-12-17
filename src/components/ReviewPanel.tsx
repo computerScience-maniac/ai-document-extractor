@@ -53,7 +53,16 @@ export function ReviewPanel({
             )}
           </Message>
         ) : (
-          <Message tone="neutral" title={doc.status === "waiting" ? "Waiting for its turn…" : "Reading the document…"}>
+          <Message
+            tone="neutral"
+            title={
+              doc.status === "processing"
+                ? "Reading the document…"
+                : doc.retry
+                  ? `The AI is busy: trying again by itself (${doc.retry.attempt} of ${doc.retry.of})…`
+                  : "Waiting for its turn…"
+            }
+          >
             <p>This usually takes a few seconds.</p>
           </Message>
         )}

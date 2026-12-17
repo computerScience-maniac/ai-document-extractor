@@ -37,8 +37,10 @@ correct any field and download an Excel file. The five samples are from fictiona
   format (semicolons and decimal commas in France or Germany, for example), so it opens in Excel with
   one value per column.
 - **Never invents a value:** a field that isn't on the document stays empty, so a person checks it.
-- **Built for a public demo:** per-visitor rate limits, a friendly message when the daily AI quota is used
-  up, and nothing is stored: files are processed in memory and corrections stay in the browser.
+- **Built for a public demo:** per-visitor and site-wide daily limits, a friendly message when the daily AI
+  quota is used up, and the server stores nothing: files are processed in memory. Documents and
+  corrections are kept only in the visitor's browser (IndexedDB), so a reload or a closed tab loses
+  nothing, until they press "Clear all".
 
 ## How it works
 
@@ -65,27 +67,33 @@ so they are instant, free and always give the same answer. This is what catches 
 number and the supplier's own mistakes.
 
 **4. Running as a public demo.**
-- **Rate limits per visitor:** 12 documents a minute and 30 a day. The counts are kept in Postgres
+- **Rate limits:** 10 documents a minute and 10 a day per visitor, and 100 a day for the whole site, so a
+  few busy visitors can't use up the AI's free daily quota for everyone. The counts are kept in Postgres
   (Supabase), so they hold across every server instance. Visitors are identified by a keyed hash of their
   IP address, never the address itself. If the counter is unreachable, documents are still read.
 - **Stored answers for the samples:** the five demo samples are answered from results the AI returned
   earlier (`npm run sample-answers` stores them only if every field is right). The server recognises a
   sample by the SHA-256 hash of the file, so trying one is instant, costs no AI quota and is not counted,
   and still works when the daily quota is used up. Any other file is read by the AI.
-- **Resilience:** busy AI models are retried with backoff, then replaced by fallback models. When the daily
+- **Resilience:** busy AI models are retried with backoff, then replaced by fallback models; a model that
+  doesn't answer in time is replaced straight away. The page reads at most 2 documents at a time and, when
+  the service is busy, tries again by itself up to 3 times ("Waiting… 2 of 3"). When the daily
   quota is used up, the visitor gets a clear message instead of an error.
-- **Privacy:** files are only held in memory during the request and never saved; no database stores
-  documents or extracted data.
+- **Privacy:** files are only held in memory during the request and never saved on the server; no
+  database stores documents or extracted data. The visitor's own browser keeps their documents
+  (IndexedDB) until they clear them.
 
 The AI provider sits behind a small interface (`src/lib/ai/`), so switching to another provider means
 writing one new file.
 
 ## Test results
 
-The repository includes a test set of **18 documents with known correct values**
-([test-set/expected.json](test-set/expected.json)): the 5 demo samples and 13 more, each chosen to test
-something specific: German, Dutch, Swiss, Canadian, Indian and Spanish formats, a 3-page invoice,
-a credit note, a discount line, a blurry photo, a faded scan, and documents with deliberate mistakes.
+The repository includes a test set of **22 documents with known correct values**
+([test-set/expected.json](test-set/expected.json)): the 5 demo samples and 17 more, each chosen to test
+something specific: German, Dutch, Swiss, Canadian, Indian and Spanish formats, an Arabic receipt read
+right to left, a 3-page invoice, a 60-line invoice, a credit note, a discount line, a blurry photo, a
+faded scan, documents with deliberate mistakes, invisible text that tries to make the AI change the
+total (prompt injection), and names that look like HTML or spreadsheet formulas.
 `npm run eval` reads every document with the AI, exactly as the app does, and compares each field with
 the correct value.
 

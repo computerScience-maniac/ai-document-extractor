@@ -18,11 +18,15 @@ const STEPS = [
 ];
 
 const CHECKS = [
-  "Quantity × unit price = line total, for every line",
-  "The line items add up to the subtotal",
-  "Subtotal + tax = total",
-  "Dates are real dates, and the due date is not before the issue date",
   "Supplier, date and total are present",
+  "Dates are real dates, and the due date is not before the issue date",
+  "Quantity × unit price = line total, for every line (no quantity shown counts as 1)",
+  "The line items add up to the subtotal, or to the total when prices include tax",
+  "Without a subtotal, the line items (plus the tax when it is added on top) add up to the total",
+  "Subtotal + tax = total",
+  "Each tax rate is between 0% and 100%; a rate like 0.2 is flagged as a likely fraction of 20%",
+  "With a single tax rate, the tax amount matches the rate: total × rate ÷ (100 + rate)",
+  "A 0% rate has no tax amount",
 ];
 
 export default function Home() {
@@ -75,9 +79,9 @@ export default function Home() {
       <footer className="border-t border-neutral-200 py-6 text-xs text-neutral-500">
         All companies in the sample documents are fictional. Files are sent to Google&apos;s Gemini
         API to be read. On the free tier Google may use them to improve its models, so don&apos;t
-        upload real or confidential documents. This demo stores nothing: no files and no extracted
-        data are saved on its server, and your corrections stay in your browser until you close the
-        page.
+        upload real or confidential documents. No files and no extracted data are saved on this
+        demo&apos;s server. Your documents and corrections are kept only in this browser, on this
+        device, until you press &ldquo;Clear all&rdquo;.
       </footer>
     </main>
   );

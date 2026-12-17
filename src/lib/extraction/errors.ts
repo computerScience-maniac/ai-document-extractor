@@ -3,21 +3,22 @@
  * `status` is the HTTP status the API answers with.
  */
 export class ExtractionError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = "ExtractionError";
-  }
-
   /**
    * Whether sending the same file again may work: true for temporary
    * problems on our side or the AI's (busy, timeout, unreliable answer),
-   * false when the file itself is the problem or the daily quota is used up.
+   * false when the file itself is the problem, the daily quota is used up,
+   * or the server is set up wrongly (e.g. an invalid API key).
    */
-  get retryable(): boolean {
-    return isRetryableStatus(this.status);
+  readonly retryable: boolean;
+
+  constructor(
+    message: string,
+    readonly status: number,
+    options: { retryable?: boolean } = {},
+  ) {
+    super(message);
+    this.name = "ExtractionError";
+    this.retryable = options.retryable ?? isRetryableStatus(status);
   }
 }
 
