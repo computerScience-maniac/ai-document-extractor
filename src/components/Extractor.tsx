@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useReducer, useRef, useState, typ
 
 import { checkFile, requestExtraction, UploadError } from "@/lib/documents/api";
 import { fileFingerprint } from "@/lib/documents/fingerprint";
+import { prepareForUpload } from "@/lib/documents/prepare";
 import { TaskQueue } from "@/lib/documents/queue";
 import {
   createEntry,
@@ -81,28 +82,35 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
     });
   }
 
-  async function addFiles(files: File[]) {
+  /**
+   * `prepare: false` sends files exactly as they are: the samples must keep
+   * their bytes, which is how the server recognises them.
+   */
+  async function addFiles(files: File[], { prepare = true } = {}) {
+    // Fingerprints of the original files, so a photo added twice is still seen as one.
     const fingerprints = await Promise.all(files.map(fileFingerprint));
     const documents: DocumentEntry[] = [];
     const duplicates: { name: string; id: string }[] = [];
 
-    files.forEach((file, i) => {
+    for (const [i, original] of files.entries()) {
       const fingerprint = fingerprints[i];
       const existingId = known.current.get(fingerprint);
       if (existingId) {
-        duplicates.push({ name: file.name, id: existingId });
-        return;
+        duplicates.push({ name: original.name, id: existingId });
+        continue;
       }
+      // One at a time: several full-size camera photos at once can run a phone out of memory.
+      const file = prepare ? await prepareForUpload(original) : original;
       const doc = createEntry({
         file,
-        fileName: file.name,
+        fileName: original.name,
         fingerprint,
         previewUrl: URL.createObjectURL(file),
         error: checkFile(file),
       });
       known.current.set(fingerprint, doc.id);
       documents.push(doc);
-    });
+    }
 
     dispatch({ type: "added", documents });
     documents.filter((doc) => doc.status === "waiting").forEach(extract);
@@ -126,7 +134,7 @@ export function Extractor({ intro }: { intro?: ReactNode }) {
       const response = await fetch(sample.url);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
-      await addFiles([new File([blob], sample.fileName, { type: blob.type })]);
+      await addFiles([new File([blob], sample.fileName, { type: blob.type })], { prepare: false });
     } catch {
       const failed = createEntry({
         file: new Blob(),

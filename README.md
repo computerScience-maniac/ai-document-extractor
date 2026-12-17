@@ -19,6 +19,8 @@ correct any field and download an Excel file. The five samples are from fictiona
 
 - **Reads invoices and receipts** in PDF, JPG or PNG (up to 4 MB each, several at once): supplier, address,
   tax ID, customer, number, dates, currency, line items, subtotal, tax rates, tax amount and total.
+  Before uploading, the browser shrinks large photos and saves them as upright JPEGs, so phone camera
+  photos (including HEIC on iPhone) fit the limit and upload quickly.
 - **Checks the numbers automatically**, and shows each problem in orange next to the field, with a
   one-line explanation:
   - quantity × unit price = line total, for every line
@@ -126,6 +128,10 @@ npm install
 cp .env.example .env.local     # then fill in the values
 npm run dev                    # open http://localhost:3000
 ```
+
+To try it on a phone, open `http://<your computer's IP>:3000` on the same Wi-Fi. `next.config.ts`
+lets addresses starting with `192.168.` and `10.` load the dev server's scripts. Add your network's
+range there if it is different.
 
 For rate limiting with Supabase, open **SQL Editor** in your Supabase project, paste
 `supabase/rate-limits.sql` and run it, then check the setup with `npm run check:rate-limit`.

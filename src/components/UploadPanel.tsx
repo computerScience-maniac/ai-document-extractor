@@ -55,7 +55,9 @@ export function UploadPanel({
           <span className="text-sm font-medium text-neutral-900">
             Drop invoices or receipts here, or click to choose
           </span>
-          <span className="text-xs text-neutral-500">PDF, JPG or PNG · up to 4 MB each</span>
+          <span className="text-xs text-neutral-500">
+            PDF, JPG or PNG · up to 4 MB each · large photos are shrunk automatically
+          </span>
           <input
             type="file"
             multiple
