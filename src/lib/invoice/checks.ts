@@ -19,7 +19,8 @@ export const AMOUNT_TOLERANCE = 0.05;
 /** Where an issue is shown: a top-level field or one cell of a line item. */
 export type FieldPath =
   | Exclude<keyof Invoice, "lineItems">
-  | `lineItems.${number}.${keyof LineItem}`;
+  | `lineItems.${number}.${keyof LineItem}`
+  | `taxRates.${number}`;
 
 export type CheckId =
   | "required-field"
@@ -27,13 +28,20 @@ export type CheckId =
   | "lines-sum"
   | "total-math"
   | "invalid-date"
-  | "due-before-issue";
+  | "due-before-issue"
+  | "tax-rate-range"
+  | "tax-math";
 
 export interface Issue {
   check: CheckId;
   field: FieldPath;
   /** One short sentence for the person reviewing the document. */
   message: string;
+  /**
+   * "error" for a value that cannot be right (a negative tax rate); left out
+   * for warnings, which may be right on an unusual document.
+   */
+  severity?: "error";
 }
 
 export function runChecks(invoice: Invoice): Issue[] {
@@ -43,6 +51,8 @@ export function runChecks(invoice: Invoice): Issue[] {
     ...checkLineMath(invoice),
     ...checkLinesSum(invoice),
     ...checkTotalMath(invoice),
+    ...checkTaxRates(invoice),
+    ...checkTaxMath(invoice),
   ];
 }
 
@@ -103,15 +113,18 @@ export function checkDates(invoice: Invoice): Issue[] {
 export function checkLineMath(invoice: Invoice): Issue[] {
   const issues: Issue[] = [];
   invoice.lineItems.forEach((line, index) => {
-    const { quantity, unitPrice, lineTotal } = line;
-    if (quantity === null || unitPrice === null || lineTotal === null) return;
+    const { unitPrice, lineTotal } = line;
+    if (unitPrice === null || lineTotal === null) return;
+    // Receipts often print no quantity for a single item: it counts as 1.
+    const quantity = line.quantity ?? 1;
 
     const expected = quantity * unitPrice;
     if (!amountsMatch(expected, lineTotal)) {
+      const noQuantity = line.quantity === null ? " (no quantity shown)" : "";
       issues.push({
         check: "line-math",
         field: `lineItems.${index}.lineTotal`,
-        message: `${formatNumber(quantity)} × ${formatAmount(unitPrice)} = ${formatAmount(expected)}, but the line total says ${formatAmount(lineTotal)}.`,
+        message: `${formatNumber(quantity)} × ${formatAmount(unitPrice)} = ${formatAmount(expected)}${noQuantity}, but the line total says ${formatAmount(lineTotal)}.`,
       });
     }
   });
@@ -119,25 +132,44 @@ export function checkLineMath(invoice: Invoice): Issue[] {
 }
 
 /**
- * The line totals add up to the subtotal, or to the total when the line
- * prices already include tax (typical of European receipts).
+ * The line totals add up to:
+ * - the total, when the line prices already include tax (typical of
+ *   European receipts);
+ * - otherwise the subtotal;
+ * - and without a subtotal, the total minus the tax amount (if any), so a
+ *   receipt with only lines and a total is still checked.
  */
 export function checkLinesSum(invoice: Invoice): Issue[] {
-  const { lineItems } = invoice;
-  const field = invoice.pricesIncludeTax ? "total" : "subtotal";
-  const target = invoice[field];
-  if (target === null || lineItems.length === 0) return [];
+  const { lineItems, subtotal, taxAmount, total, pricesIncludeTax } = invoice;
+  if (lineItems.length === 0) return [];
   // If a line has no total we cannot know the real sum, so we don't guess.
   if (lineItems.some((line) => line.lineTotal === null)) return [];
+  const sum = lineItems.reduce((acc, line) => acc + (line.lineTotal ?? 0), 0);
 
-  const sum = lineItems.reduce((total, line) => total + (line.lineTotal ?? 0), 0);
-  if (amountsMatch(sum, target)) return [];
+  if (!pricesIncludeTax && subtotal !== null) {
+    if (amountsMatch(sum, subtotal)) return [];
+    return [
+      {
+        check: "lines-sum",
+        field: "subtotal",
+        message: `Line items add up to ${formatAmount(sum)}, but the subtotal says ${formatAmount(subtotal)}.`,
+      },
+    ];
+  }
+
+  if (total === null) return [];
+  // Tax is added on top of the lines only when prices exclude it and it is shown.
+  const addsTax = !pricesIncludeTax && taxAmount !== null;
+  const expected = addsTax ? sum + taxAmount : sum;
+  if (amountsMatch(expected, total)) return [];
 
   return [
     {
       check: "lines-sum",
-      field,
-      message: `Line items add up to ${formatAmount(sum)}, but the ${field} says ${formatAmount(target)}.`,
+      field: "total",
+      message: addsTax
+        ? `Line items ${formatAmount(sum)} + tax ${formatAmount(taxAmount)} = ${formatAmount(expected)}, but the total says ${formatAmount(total)}.`
+        : `Line items add up to ${formatAmount(sum)}, but the total says ${formatAmount(total)}.`,
     },
   ];
 }
@@ -158,7 +190,78 @@ export function checkTotalMath(invoice: Invoice): Issue[] {
   return [{ check: "total-math", field: "total", message }];
 }
 
+/**
+ * Each tax rate is a percentage between 0 and 100. 0 is valid (tax-exempt).
+ * A rate between 0 and 1 is most likely a fraction (0.2 for 20%).
+ */
+export function checkTaxRates(invoice: Invoice): Issue[] {
+  return invoice.taxRates.flatMap((rate, index): Issue[] => {
+    const field = `taxRates.${index}` as const;
+    if (rate < 0) {
+      return [{ check: "tax-rate-range", field, severity: "error", message: "A tax rate can't be negative." }];
+    }
+    if (rate > 100) {
+      return [{ check: "tax-rate-range", field, severity: "error", message: "A tax rate can't be above 100%." }];
+    }
+    if (rate > 0 && rate < 1) {
+      return [
+        {
+          check: "tax-rate-range",
+          field,
+          message: `Looks like a fraction. Did you mean ${formatNumber(rate * 100)}%?`,
+        },
+      ];
+    }
+    return [];
+  });
+}
+
+/**
+ * With a single tax rate, the tax amount is the tax contained in the total:
+ * total × rate / (100 + rate). Using the total (not the subtotal) gives the
+ * same answer on a consistent invoice whether or not prices include tax, and
+ * does not depend on which amount was read as the subtotal.
+ *
+ * A warning only: untaxed items in the total (tips, stamp fees, deposits)
+ * make a correct invoice differ. Skipped with several rates (the split is
+ * unknown), for a rate already flagged by checkTaxRates, and when another
+ * check already flags the total: a wrong total would otherwise be blamed on
+ * the tax amount as well.
+ *
+ * A rate of 0 (tax-exempt) needs no total: it only warns when a tax amount
+ * is shown anyway.
+ */
+export function checkTaxMath(invoice: Invoice): Issue[] {
+  const { taxRates, taxAmount, total } = invoice;
+  if (taxRates.length !== 1 || taxAmount === null) return [];
+  const [rate] = taxRates;
+
+  if (rate === 0) {
+    if (amountsMatch(taxAmount, 0)) return [];
+    return [{ check: "tax-math", field: "taxAmount", message: "The rate is 0% but there is a tax amount." }];
+  }
+
+  if (total === null || rate < 1 || rate > 100) return [];
+  if (totalIsFlagged(invoice)) return [];
+
+  const expected = (total * rate) / (100 + rate);
+  if (amountsMatch(expected, taxAmount)) return [];
+
+  return [
+    {
+      check: "tax-math",
+      field: "taxAmount",
+      message: `At ${formatNumber(rate)}%, a total of ${formatAmount(total)} includes ${formatAmount(expected)} of tax, but the tax amount says ${formatAmount(taxAmount)}.`,
+    },
+  ];
+}
+
 // --- Helpers -----------------------------------------------------------------
+
+/** True when "subtotal + tax = total" or "lines add up" already flags the total. */
+function totalIsFlagged(invoice: Invoice): boolean {
+  return [...checkTotalMath(invoice), ...checkLinesSum(invoice)].some((issue) => issue.field === "total");
+}
 
 export function amountsMatch(a: number, b: number): boolean {
   // The tiny extra margin absorbs floating-point noise (0.1 + 0.2 ≠ 0.3).

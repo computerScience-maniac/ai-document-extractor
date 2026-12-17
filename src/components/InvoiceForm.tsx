@@ -1,21 +1,32 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { runChecks, type FieldPath, type Issue } from "@/lib/invoice/checks";
 import {
   addLineItem,
   formatNumberInput,
-  formatTaxRates,
   issuesByField,
   parseNumberInput,
-  parseTaxRates,
+  parseRateInput,
+  rateIndexes,
+  ratesFromBoxes,
   removeLineItem,
+  sameValues,
   updateLineItem,
 } from "@/lib/invoice/edit";
 import type { Invoice, LineItem } from "@/lib/invoice/schema";
 
-import { Field, IssueNotes, ParsedInput, TextArea, TextInput, inputClass } from "./fields";
+import {
+  Field,
+  IssueNotes,
+  NUMBER_ALIGN,
+  ParsedInput,
+  TextArea,
+  TextInput,
+  hasError,
+  inputClass,
+} from "./fields";
 
 type TextFieldName =
   | "supplierName"
@@ -74,7 +85,7 @@ export function InvoiceForm({
         parse={parseNumberInput}
         onChange={(value) => set({ [field]: value })}
         inputMode="decimal"
-        className="text-right"
+        className={NUMBER_ALIGN}
         warn={issuesFor(field).length > 0}
       />
     </Field>
@@ -126,19 +137,118 @@ export function InvoiceForm({
           Line prices already include tax
         </label>
         {amountField("subtotal", "Subtotal")}
-        <Field label="Tax rates (%)" issues={issuesFor("taxRates")}>
-          <ParsedInput
-            value={invoice.taxRates}
-            format={formatTaxRates}
-            parse={parseTaxRates}
-            onChange={(taxRates) => set({ taxRates })}
-            placeholder="e.g. 5.5, 20"
-            className="text-right"
-          />
-        </Field>
+        <TaxRatesField
+          rates={invoice.taxRates}
+          issuesFor={issuesFor}
+          onChange={(taxRates) => set({ taxRates })}
+        />
         {amountField("taxAmount", "Tax amount")}
         {amountField("total", "Total")}
       </Section>
+    </div>
+  );
+}
+
+/**
+ * One small box per tax rate, so "5,5" is always 5.5 and two rates are never
+ * read as one. A box can stay empty while it is being filled in: only the
+ * rates typed in are saved.
+ */
+function TaxRatesField({
+  rates,
+  issuesFor,
+  onChange,
+}: {
+  rates: number[];
+  issuesFor: (field: FieldPath) => Issue[];
+  onChange: (rates: number[]) => void;
+}) {
+  const labelId = useId();
+
+  // The boxes as shown, with stable ids so removing one never moves a
+  // half-typed value into another box. `nextId` numbers the boxes to come.
+  const [state, setState] = useState(() => ({
+    boxes: rates.map((rate, i) => ({ id: i, rate: rate as number | null })),
+    nextId: rates.length,
+  }));
+  const [synced, setSynced] = useState(rates);
+
+  // The rates changed from outside (e.g. "Undo my changes"): show them.
+  if (!sameValues(rates, synced)) {
+    setSynced(rates);
+    setState({
+      boxes: rates.map((rate, i) => ({ id: state.nextId + i, rate })),
+      nextId: state.nextId + rates.length,
+    });
+  }
+
+  // Always at least one box to type in.
+  const shown = state.boxes.length > 0 ? state.boxes : [{ id: -1, rate: null }];
+  const indexes = rateIndexes(shown.map((box) => box.rate));
+
+  function update(boxes: { id: number; rate: number | null }[], nextId = state.nextId) {
+    setState({ boxes, nextId });
+    const saved = ratesFromBoxes(boxes.map((box) => box.rate));
+    setSynced(saved);
+    onChange(saved);
+  }
+
+  const notes: Issue[] = [];
+
+  return (
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1">
+      <span id={labelId} className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+        Tax rates (%)
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {shown.map((box, i) => {
+          const index = indexes[i];
+          const boxIssues = index === null ? [] : issuesFor(`taxRates.${index}`);
+          // With several boxes, each note says which rate it is about.
+          notes.push(
+            ...boxIssues.map((issue) =>
+              shown.length > 1 ? { ...issue, message: `Rate ${i + 1}: ${issue.message}` } : issue,
+            ),
+          );
+          return (
+            <div key={box.id} className="flex items-center gap-0.5">
+              <ParsedInput
+                value={box.rate}
+                format={formatQuantity}
+                parse={parseRateInput}
+                onChange={(rate) =>
+                  update(shown.map((other) => (other.id === box.id ? { ...other, rate } : other)))
+                }
+                inputMode="decimal"
+                placeholder="e.g. 20"
+                aria-label={shown.length > 1 ? `Tax rate ${i + 1} (%)` : "Tax rate (%)"}
+                className={`w-20 ${NUMBER_ALIGN}`}
+                warn={boxIssues.length > 0}
+                error={hasError(boxIssues)}
+              />
+              {shown.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => update(shown.filter((other) => other.id !== box.id))}
+                  className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                  aria-label={`Remove tax rate ${i + 1}`}
+                  title="Remove this rate"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => update([...shown, { id: state.nextId, rate: null }], state.nextId + 1)}
+          className="rounded-md px-2 py-1 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+        >
+          + Add rate
+        </button>
+      </div>
+      <IssueNotes issues={notes} />
     </div>
   );
 }
@@ -240,7 +350,7 @@ function LineItemsTable({
                         parse={parseNumberInput}
                         onChange={(value) => change({ [key]: value })}
                         inputMode="decimal"
-                        className="text-right"
+                        className={NUMBER_ALIGN}
                         aria-label={`${name} ${label.toLowerCase()}`}
                         warn={cellIssues(key).length > 0}
                       />

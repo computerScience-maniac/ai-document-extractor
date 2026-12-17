@@ -73,20 +73,31 @@ export function formatNumberInput(value: number | null, minDecimals = 0): string
 }
 
 /**
- * Reads tax rates such as "20", "5.5, 20" or "5,5% / 20%".
- * A comma followed by a space separates rates; "5,5" is one rate.
+ * Tax rates are edited one box per rate, each read with parseNumberInput, so
+ * "5,5" and "5.5" are both 5.5 and no separator between rates is guessed.
+ * A box can be empty while the reviewer types; empty boxes are not saved.
  */
-export function parseTaxRates(text: string): number[] | undefined {
-  const pieces = text.split(/\s*(?:[;/+]|,\s)\s*|\s+/).filter((piece) => piece !== "");
-  const rates: number[] = [];
-  for (const piece of pieces) {
-    const rate = parseNumberInput(piece);
-    if (rate === undefined || rate === null || rate < 0) return undefined;
-    rates.push(rate);
-  }
-  return rates;
+export function ratesFromBoxes(boxes: (number | null)[]): number[] {
+  return boxes.filter((rate): rate is number => rate !== null);
 }
 
+/**
+ * Reads one tax rate box. Like parseNumberInput, except that spaces between
+ * digits are refused instead of read as thousands separators: no rate needs
+ * them, and "5.5 20" typed in one box must not become 5.52.
+ */
+export function parseRateInput(text: string): number | null | undefined {
+  if (/\d[\s\u00a0\u202f']+\d/.test(text)) return undefined;
+  return parseNumberInput(text);
+}
+
+/** For each box, the index of its rate in the saved list (null for an empty box). */
+export function rateIndexes(boxes: (number | null)[]): (number | null)[] {
+  let next = 0;
+  return boxes.map((rate) => (rate === null ? null : next++));
+}
+
+/** "5.5, 20": how rates are shown in the exports. */
 export function formatTaxRates(rates: number[]): string {
   return rates.map((rate) => formatNumberInput(rate)).join(", ");
 }

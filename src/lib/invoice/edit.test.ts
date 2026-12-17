@@ -8,7 +8,9 @@ import {
   formatTaxRates,
   issuesByField,
   parseNumberInput,
-  parseTaxRates,
+  parseRateInput,
+  rateIndexes,
+  ratesFromBoxes,
   removeLineItem,
   sameValues,
   updateLineItem,
@@ -79,21 +81,38 @@ describe("formatNumberInput", () => {
 });
 
 describe("tax rates", () => {
-  test("reads one or several rates", () => {
-    assert.deepEqual(parseTaxRates("20"), [20]);
-    assert.deepEqual(parseTaxRates("5.5, 20"), [5.5, 20]);
-    assert.deepEqual(parseTaxRates("5,5% / 20%"), [5.5, 20]);
-    assert.deepEqual(parseTaxRates("5.5 20"), [5.5, 20]);
-    assert.deepEqual(parseTaxRates(""), []);
+  test("each box holds one rate, with a decimal comma or dot", () => {
+    assert.equal(parseRateInput("5,5"), 5.5);
+    assert.equal(parseRateInput("5.5"), 5.5);
+    assert.equal(parseRateInput("20%"), 20);
+    assert.equal(parseRateInput("0"), 0);
+    assert.equal(parseRateInput(""), null);
   });
 
-  test("rejects negative or unreadable rates", () => {
-    assert.equal(parseTaxRates("-5"), undefined);
-    assert.equal(parseTaxRates("20, abc"), undefined);
+  test("text that is not one number is refused instead of split into rates", () => {
+    assert.equal(parseRateInput("5.5 20"), undefined);
+    assert.equal(parseRateInput("5,5; 20"), undefined);
+    assert.equal(parseRateInput("5,5 20"), undefined);
+    assert.equal(parseRateInput(" 20 "), 20);
   });
 
-  test("round-trips through the input box", () => {
-    assert.deepEqual(parseTaxRates(formatTaxRates([5.5, 20])), [5.5, 20]);
+  test("a negative or very large rate is still read, so the checks can explain it", () => {
+    assert.equal(parseRateInput("-5"), -5);
+    assert.equal(parseRateInput("150"), 150);
+  });
+
+  test("empty boxes are not saved", () => {
+    assert.deepEqual(ratesFromBoxes([5.5, null, 20]), [5.5, 20]);
+    assert.deepEqual(ratesFromBoxes([null]), []);
+  });
+
+  test("maps each box to its saved rate, so issues land under the right box", () => {
+    assert.deepEqual(rateIndexes([5.5, null, 20]), [0, null, 1]);
+  });
+
+  test("exports list the rates separated by a comma and a space", () => {
+    assert.equal(formatTaxRates([5.5, 20]), "5.5, 20");
+    assert.equal(formatTaxRates([0]), "0");
   });
 });
 

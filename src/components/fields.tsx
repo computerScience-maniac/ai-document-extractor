@@ -47,19 +47,27 @@ export function Field({
   );
 }
 
-/** The orange one-line explanations of failed checks. */
+/** The one-line explanations of failed checks: orange warnings, red errors. */
 export function IssueNotes({ issues }: { issues: Issue[] }) {
   if (issues.length === 0) return null;
   return (
     <ul className="flex flex-col gap-0.5">
       {issues.map((issue) => (
-        <li key={issue.check + issue.message} className="flex gap-1.5 text-xs text-orange-700">
-          <span aria-hidden>⚠</span>
+        <li
+          key={issue.check + issue.message}
+          className={`flex gap-1.5 text-xs ${issue.severity === "error" ? "text-red-700" : "text-orange-700"}`}
+        >
+          <span aria-hidden>{issue.severity === "error" ? "✕" : "⚠"}</span>
           <span>{issue.message}</span>
         </li>
       ))}
     </ul>
   );
+}
+
+/** True when one of the issues is an error, shown in red instead of orange. */
+export function hasError(issues: Issue[]): boolean {
+  return issues.some((issue) => issue.severity === "error");
 }
 
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">;
@@ -128,6 +136,12 @@ export function TextArea({
 }
 
 /**
+ * Numbers line up on the right on wider screens, where they form columns. On
+ * a phone each field stands alone, so they read from the left like the rest.
+ */
+export const NUMBER_ALIGN = "text-left sm:text-right";
+
+/**
  * An input for a value that has to be read from text, like a number.
  *
  * It keeps the reviewer's own text while they type ("12." or "1.234,5"),
@@ -140,6 +154,7 @@ export function ParsedInput<T>({
   parse,
   onChange,
   warn,
+  error,
   className,
   ...rest
 }: InputProps & {
@@ -149,6 +164,8 @@ export function ParsedInput<T>({
   parse: (text: string) => T | undefined;
   onChange: (value: T) => void;
   warn?: boolean;
+  /** The value can be read but cannot be right (e.g. a negative tax rate): red. */
+  error?: boolean;
 }) {
   const formatted = format(value);
   const [draft, setDraft] = useState(formatted);
@@ -162,13 +179,29 @@ export function ParsedInput<T>({
 
   const invalid = parse(draft) === undefined;
 
+  /** True between a finger tapping into the box and the click that follows. */
+  const focusedByTouch = useRef(false);
+
   return (
     <input
       {...rest}
       type="text"
       value={draft}
-      aria-invalid={invalid}
+      aria-invalid={invalid || error}
       title={invalid ? "This is not a number." : rest.title}
+      onPointerDown={(event) => {
+        focusedByTouch.current =
+          event.pointerType === "touch" && document.activeElement !== event.currentTarget;
+      }}
+      // A tap into a number puts the cursor at its end, ready to correct it,
+      // instead of wherever the finger landed. The click comes after the
+      // phone has placed the cursor, so this wins. Later taps place it freely.
+      onClick={(event) => {
+        if (!focusedByTouch.current) return;
+        focusedByTouch.current = false;
+        const end = event.currentTarget.value.length;
+        event.currentTarget.setSelectionRange(end, end);
+      }}
       onChange={(event) => {
         const text = event.target.value;
         setDraft(text);
@@ -181,7 +214,7 @@ export function ParsedInput<T>({
       onBlur={() => {
         if (!invalid) setDraft(formatted);
       }}
-      className={inputClass({ warn, invalid }, className)}
+      className={inputClass({ warn, invalid: invalid || error }, className)}
     />
   );
 }
