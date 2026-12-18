@@ -171,6 +171,7 @@ Other commands:
 |---|---|
 | `npm test` | unit tests |
 | `npm run eval` | evaluation on the test set (22 AI requests) |
+| `npm run eval -- --main-model` | the same on the main model only: a document it can't read (busy or out of quota) is marked "not run" instead of being read by another model |
 | `npm run extract -- file.pdf` | read one document from the command line |
 | `npm run samples` / `npm run test-set` | regenerate the demo samples / the test documents |
 | `npm run sample-answers` | read the five samples with the AI and store the answers (5 AI requests) |

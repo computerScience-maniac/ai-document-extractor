@@ -14,9 +14,9 @@ export class ExtractionError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    options: { retryable?: boolean } = {},
+    options: { retryable?: boolean; cause?: unknown } = {},
   ) {
-    super(message);
+    super(message, { cause: options.cause });
     this.name = "ExtractionError";
     this.retryable = options.retryable ?? isRetryableStatus(status);
   }

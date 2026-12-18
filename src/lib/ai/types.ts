@@ -12,6 +12,18 @@ export interface DocumentFile {
   mimeType: "application/pdf" | "image/jpeg" | "image/png";
 }
 
+/** Choices for a provider made for a script (the app uses the defaults). */
+export interface AIProviderOptions {
+  /**
+   * Use only the preferred model: when it is busy or out of quota, fail
+   * instead of switching to another model. Used so an evaluation run never
+   * mixes models.
+   */
+  mainModelOnly?: boolean;
+  /** Called with the name of the model that gave each answer. */
+  onAnswer?: (model: string) => void;
+}
+
 export interface AIProvider {
   /**
    * Read a document and answer with JSON text that follows `jsonSchema`.

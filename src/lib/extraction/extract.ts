@@ -89,12 +89,14 @@ async function callModel(file: DocumentFile, ai: AIProvider): Promise<string> {
       throw new ExtractionError(
         "The demo has reached its AI limit for today. Please try again tomorrow.",
         429,
+        { cause: err }, // lets scripts tell "out of quota" from "busy"
       );
     }
     if (isAIBusyError(err)) {
       throw new ExtractionError(
         "The AI service is busy right now. Please try again in a minute.",
         503,
+        { cause: err },
       );
     }
     if (isConfigurationError(err)) {
