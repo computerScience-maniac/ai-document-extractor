@@ -107,21 +107,23 @@ total (prompt injection), and names that look like HTML or spreadsheet formulas.
 `npm run eval` reads every document with the AI, exactly as the app does, and compares each field with
 the correct value.
 
-| What was measured (last full run, 18 documents) | Result |
+| What was measured (last full run, 22 documents, 2026-12-17) | Result |
 |---|---|
-| Fields right | **267 of 270 (98.9%)** |
-| Line item cells right (description, quantity, unit price, total) | **572 of 572 (100%)** |
-| Documents with every field right | 16 of 18 |
+| Fields right | **370 of 374 (98.9%)** |
+| Line item cells right (description, quantity, unit price, total) | **844 of 848 (99.5%)** |
+| Documents with every field right | 20 of 22 |
 | Deliberate mistakes caught by the checks | **4 of 4** (wrong line total, wrong subtotal, wrong total, due date before issue date) |
-| False alarms on correct documents | **0 of 14** |
-| Median time per document | 9 s |
+| False alarms on correct documents | **1 of 18** |
+| Median time per document | 6.2 s |
+
+The single false alarm (the shipping line on the outfitters invoice) was fixed afterwards, and that document then read 17/17.
 
 Every amount, date format, currency and tax rate was read correctly, including the 3-page invoice,
 the Indian lakh format (₹1,09,362.40), Canadian dollars written as "$", and the blurry photo.
-The three misses were all characters misread from images: "YO1" read as "Y01" in a postcode on the
-faded scan, and two digits of the receipt number and the date on the tilted Spanish photo. The checks
-can't catch a misread like that because no arithmetic is involved, which is why every field stays
-editable next to the document.
+On the outfitters invoice, the shipping line was read as an "other charge" instead of a line item.
+The other two misses were characters misread from an image: two digits of the receipt number and the
+date on the tilted Spanish photo. The checks can't catch a misread like that because no arithmetic is
+involved, which is why every field stays editable next to the document.
 
 Full results: [test-set/results.md](test-set/results.md). Unit tests (`npm test`) cover the checks, the
 validation of the AI's answer, the exports, the rate limits, the upload rules and the test set itself.
