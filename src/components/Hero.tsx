@@ -39,8 +39,9 @@ export function Hero({ dailyLimit }: { dailyLimit: number }) {
         <p>
           <strong>This is a demo.</strong> Files are sent to Google&apos;s Gemini API to be read. On
           the free tier Google may use them to improve its models, so don&apos;t upload real or
-          confidential documents. Your documents stay only on this device, in this browser, until you
-          clear them. Each visitor can read up to {dailyLimit} documents a day.
+          confidential documents. Nothing is saved on this demo&apos;s server: your documents and
+          corrections stay only in this browser, on this device, until you press &ldquo;Clear
+          all&rdquo;. Each visitor can read up to {dailyLimit} documents a day.
         </p>
       </aside>
     </section>

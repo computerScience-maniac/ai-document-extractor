@@ -76,12 +76,21 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-neutral-200 py-6 text-xs text-neutral-500">
-        All companies in the sample documents are fictional. Files are sent to Google&apos;s Gemini
-        API to be read. On the free tier Google may use them to improve its models, so don&apos;t
-        upload real or confidential documents. No files and no extracted data are saved on this
-        demo&apos;s server. Your documents and corrections are kept only in this browser, on this
-        device, until you press &ldquo;Clear all&rdquo;.
+      <footer className="flex flex-col gap-2 border-t border-neutral-200 py-6 text-xs text-neutral-500 sm:flex-row sm:justify-between">
+        <p>All companies in the sample documents are fictional.</p>
+        <p>
+          Built by Omar Mounsif ·{" "}
+          <a href="https://omar-mounsif.vercel.app" className="underline-offset-2 hover:text-neutral-800 hover:underline">
+            Portfolio
+          </a>{" "}
+          ·{" "}
+          <a
+            href="https://github.com/computerScience-maniac/ai-document-extractor"
+            className="underline-offset-2 hover:text-neutral-800 hover:underline"
+          >
+            Code
+          </a>
+        </p>
       </footer>
     </main>
   );
